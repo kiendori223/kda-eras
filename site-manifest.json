@@ -125,9 +125,9 @@
   "chapters/2018.js": "2c68811cbc80f0d28b586b4a9d6a35afa465721941c4edcd17b8d60f2687fa47",
   "chapters/2020.js": "6a078c6d0fca353c3b15bc28f7716a79c6d0354341b000620cdc843396c3924f",
   "chapters/2026.js": "d43ef29667a0c22d40e60bc89658e96f570c2560688fc4df1e41359e3118f514",
-  "editorial.css": "e4e010b44899bdb34b278e5926d38f8f2b99ce7b15dcd0c57d2badf8a731fd2b",
-  "editorial.js": "0046917432f96188f38b8c50526ea9577f27eadd230d02068ffe61ee120755d4",
-  "index.html": "3d47c6d89cdab63f0b537ad718bc292c3087b78ab6f1ce72559b71d161e0bf5c",
+  "editorial.css": "2744855178042406c43b057096f41d4197ec0f79851e744bd2fa8939189adf53",
+  "editorial.js": "f4ff63b4bc0c10ad2bae113fb178ad440b2d797dc0ca88f8e61113933cf3686e",
+  "index.html": "6db870c985702235bb5eaac46d677c23df0c5d86cd977c3c4cefaa293ef19c74",
   "motion-template.js": "2637e51d88a4028ad0d1eb6c0790017ae26e8ab99fab8419a7479feedeec3f84",
   "motion.css": "3489b2bd4dc3637594bc60deb220379e5dbdf81344915c9686b35e4340a4e732",
   "motion.js": "ac2ae68f635d98e3d37ab47d6a414b3f466568fde7b8eab82026fe2322ace172",
@@ -157,5 +157,13 @@
   "assets/headline-art/2020-v3/2020-guest-v3.webp": "30fedbe2068cc9dd856712dbe6ea6a77a5158104902d4176b90842bcf3a52adc",
   "assets/headline-art/2020-v3/2020-ep-v3.webp": "bea32f2263f11eb9627a2209256e58c9b4595e4d240dd70e6aa3e98b1613fd68",
   "assets/headline-art/2020-v3/2020-bridge-v3.webp": "b1f628b66549530b54a9cf65277231178a2c6653dc52e92efd702a69e44ea44f",
-  "assets/headline-art/2020-v3/2020-hero-v3.webp": "55dd32c693b162d59ed4acce1475d17444dcbedbc93f5df0e4110d24ce0a5dde"
+  "assets/headline-art/2020-v3/2020-hero-v3.webp": "55dd32c693b162d59ed4acce1475d17444dcbedbc93f5df0e4110d24ce0a5dde",
+  "assets/character-intros/2026/ahri/wave-v2.webp": "800ce222ccf490f5a4e6cc2a7754ffa9f2388e1398b48d65619f338c340ff723",
+  "assets/character-intros/2026/ahri/wave-v2-poster.webp": "fbd3209c11b2cbd49470605fc60c70d98240690a3f99ab0aab73b50403bc906d",
+  "assets/character-intros/2026/akali/wave-v2.webp": "02231ef60ea92d1886664b2a0361290720b3dd802a9ffa9afb4eea1ffc39bb1f",
+  "assets/character-intros/2026/akali/wave-v2-poster.webp": "ed9fc8e6cdb70dadaa3e8e795b9628418a85c4a6097c029e30a844395dd1296b",
+  "assets/character-intros/2026/kaisa/wave-v2.webp": "cb95967ab341ad8b94d2e6d0972df2b39a310594d1bd9e7acd4e683a90e90f22",
+  "assets/character-intros/2026/kaisa/wave-v2-poster.webp": "32ed33e6197a464fbe61851be51408e0bb872efe2ca3a9c66d168285a7358a66",
+  "assets/character-intros/2026/evelynn/wave-v2.webp": "0ef226b33a01d5e1a8ede7434fc7e612303226cd9d3fb0dde0e67bb0a5cdede0",
+  "assets/character-intros/2026/evelynn/wave-v2-poster.webp": "95e61500adbfd9f74583898555df9d162d1c86d4db539970d66eb5aa756e5b1f"
 }

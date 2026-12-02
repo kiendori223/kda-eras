@@ -342,9 +342,9 @@ body.at-the-end,.at-the-end #magazine{background:#110b0e}
 .reading-crop[data-portrait="2026-kaisa"]{--portrait-aspect:1024/920;--portrait-height:111.30434782608695%;--portrait-x:-0.09765625%;--portrait-y:-6.521739130434782%}
 .reading-crop[data-portrait="2026-evelynn"]{--portrait-aspect:1024/914;--portrait-height:112.03501094091904%;--portrait-x:4.1015625%;--portrait-y:-6.236323851203501%}
 
-/* FINALE_FRAMING: crown-to-sole landmarks in the 640x840 wave assets. */
-.farewell-lineup [data-farewell-member="ahri"]{--body-aspect:640/404;--body-img-height:207.92079%;--body-img-x:3.12500%;--body-img-y:-61.88119%;}
-.farewell-lineup [data-farewell-member="akali"]{--body-aspect:640/660;--body-img-height:127.27273%;--body-img-x:6.87500%;--body-img-y:-20.30303%;}
-.farewell-lineup [data-farewell-member="kaisa"]{--body-aspect:640/668;--body-img-height:125.74850%;--body-img-x:-4.68750%;--body-img-y:-18.56287%;}
-.farewell-lineup [data-farewell-member="evelynn"]{--body-aspect:640/554;--body-img-height:151.62455%;--body-img-x:1.56250%;--body-img-y:-32.85199%;}
+/* FINALE_FRAMING: corrected open-palm waves, original body proportions. */
+.farewell-lineup [data-farewell-member="ahri"]{--body-aspect:768/488;--body-img-height:206.557377%;--body-img-x:3.125000%;--body-img-y:-64.959016%;}
+.farewell-lineup [data-farewell-member="akali"]{--body-aspect:768/746;--body-img-height:135.120643%;--body-img-x:4.817708%;--body-img-y:-26.541555%;}
+.farewell-lineup [data-farewell-member="kaisa"]{--body-aspect:768/749;--body-img-height:134.579439%;--body-img-x:-2.343750%;--body-img-y:-26.301736%;}
+.farewell-lineup [data-farewell-member="evelynn"]{--body-aspect:768/614;--body-img-height:164.169381%;--body-img-x:0.781250%;--body-img-y:-43.973941%;}
 /* END_FINALE_FRAMING */

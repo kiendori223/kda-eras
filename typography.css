@@ -113,17 +113,21 @@
 .chapter-strip .art-heading>.sr-only{position:absolute;display:block}
 .headline-art{display:block;width:100%;height:auto;object-fit:contain;object-position:left center}
 .chapter-strip .title-block,.chapter-strip .bridge-block{height:100%;display:flex;flex-direction:column;justify-content:center;padding-top:38px;padding-bottom:38px}
-.title-block .headline-art,.bridge-block .headline-art{max-height:44svh}
-.title-block .art-heading,.bridge-block .art-heading{width:100%;margin:0}
+.title-block .headline-art,.bridge-block .headline-art{max-height:min(30svh,250px)}
+.title-block .art-heading,.bridge-block .art-heading{width:min(100%,390px);margin:0;flex:none}
+.bridge-block .art-heading{width:min(100%,440px)}
 .chapter-strip[data-chapter="2020"] :is(.title-block,.bridge-block){background:radial-gradient(ellipse at 45% 40%,#253456 0,#10182c 68%);--muted:#c3cfe4;--rule:#a8bad840;color:#f2f6ff}
 .chapter-strip[data-chapter="2020"] :is(.title-block,.bridge-block)>.kicker{color:#c7d7ee}
 .chapter-strip[data-chapter="2020"] :is(.title-block,.bridge-block)>.kicker:before{box-shadow:none;border-color:#a7dbf6}
-.chapter-strip .hero-type .art-heading{width:100%;max-width:1000px;margin:0}
-.hero-type .headline-art{max-height:31svh;object-position:left bottom;filter:drop-shadow(0 4px 12px #02030ac4)}
-.hero-type .wordmark-2020{max-width:850px!important}
-.chapter-strip .comparison-heading{width:min(65%,570px);margin-bottom:24px}
-.chapter-strip .end-wordmark{width:min(76vw,1040px);margin:0 auto}
-.end-wordmark .headline-art{max-height:50svh;object-position:center}
+.chapter-strip .hero-type .art-heading{width:min(74%,640px);max-width:100%;margin:0}
+.hero-type .headline-art{max-height:21svh;object-position:left bottom;filter:drop-shadow(0 3px 8px #02030a99)}
+.hero-type .wordmark-2020{max-width:580px!important}
+.chapter-strip .comparison-heading{width:min(55%,460px);margin-bottom:24px}
+.chapter-strip .end-wordmark{width:min(58vw,720px);margin:0 auto}
+.end-wordmark .headline-art{max-height:32svh;object-position:center}
+.hero-type .wordmark-2018{max-width:640px;width:74%}
+.track-block h3.song-title{height:110px;max-width:320px}
+.track-block .song-art-window .song-art{max-height:110px;object-position:left center}
 .chapter-strip .art-heading.is-typeset{animation:none}
 .chapter-strip[data-chapter="2018"] .art-heading.is-typeset .headline-art{animation:art-street-strike .8s cubic-bezier(.16,1,.3,1) both}
 .chapter-strip[data-chapter="2020"] .art-heading.is-typeset .headline-art{animation:art-crystal-focus 1.35s cubic-bezier(.16,1,.3,1) both}
@@ -138,10 +142,14 @@
 @keyframes reading-rise{from{opacity:0;transform:translate3d(0,30px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @media(max-width:760px),(max-height:570px){
  .chapter-strip .title-block,.chapter-strip .bridge-block{height:auto;min-height:0;padding:62px 26px 52px}
- .title-block .headline-art,.bridge-block .headline-art{max-height:none}
- .chapter-strip .comparison-heading{width:100%;max-width:520px;margin-bottom:22px}
- .chapter-strip .hero-type .art-heading{width:100%}
- .chapter-strip .end-wordmark{width:86%;max-width:740px}
+ .title-block .headline-art,.bridge-block .headline-art{max-height:min(30svh,210px)}
+ .title-block .art-heading,.bridge-block .art-heading{width:min(100%,360px)}
+ .chapter-strip .comparison-heading{width:min(100%,360px);margin-bottom:22px}
+ .chapter-strip .hero-type .art-heading,.hero-type .wordmark-2018{width:92%;max-width:440px}
+ .hero-type .headline-art{max-height:min(22svh,140px)}
+ .chapter-strip .end-wordmark{width:76%;max-width:520px}
+ .track-block h3.song-title{height:100px;max-width:290px}
+ .track-block .song-art-window .song-art{max-height:100px}
 }
 @media(prefers-reduced-motion:reduce){
  .chapter-strip[data-chapter] .art-heading.is-typeset .headline-art,.reading-content .reveal.content-rise,.reading-content.is-reading .reveal.content-rise{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;animation:none!important}

@@ -95,24 +95,24 @@
  function loadScript(src){if(scripts.has(src))return scripts.get(src);const pending=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{scripts.delete(src);script.remove();reject(new Error('Chưa tải được nội dung'))};document.head.append(script)});scripts.set(src,pending);return pending}
  function renderBlock(b,index,key){
   const attr=`class="block ${b.type}-block" data-block="${index}" ${b.id?`id="section-${key}-${b.id}" data-section="${b.id}"`:''}`;
-  if(b.type==='hero')return `<figure ${attr}>${img(b.image,b.alt)}<div class="hero-type"><p class="kicker">${escape(b.kicker)}</p>${heroWordmark(key,b.title)}</div><figcaption>${escape(b.caption)}</figcaption></figure>`;
-  if(b.type==='title')return `<section ${attr}><p class="kicker reveal">${escape(b.eyebrow)}</p>${sectionHeading(b.lines,key)}<p class="deck reveal">${escape(b.deck)}</p></section>`;
+  if(b.type==='hero')return `<figure ${attr}>${img(b.image,b.alt)}<div class="hero-type">${heroWordmark(key,b.title)}</div><figcaption>${escape(b.caption)}</figcaption></figure>`;
+  if(b.type==='title')return `<section ${attr}>${sectionHeading(b.lines,key)}<p class="deck reveal">${escape(b.deck)}</p></section>`;
   if(b.type==='prose')return `<section ${attr}><h3 class="reveal">${escape(b.heading)}</h3>${b.paragraphs.map(p).join('')}${b.note?`<div class="editor-note reveal">${escape(b.note)}</div>`:''}</section>`;
   if(b.type==='figure')return `<figure ${attr.replace('figure-block',`image-block ${b.shape||''} ${b.contain?'contain':''}`)}>${img(b.src||b.image,b.alt)}<figcaption>${escape(b.caption)}</figcaption></figure>`;
   if(b.type==='quote')return `<aside ${attr}><p class="reveal">${escape(b.text)}</p><small class="reveal">${escape(b.credit)}</small></aside>`;
   if(b.type==='voices')return `<section ${attr} aria-label="Giọng hát trong POP/STARS">${b.items.map(v=>`<div class="voice"><small class="reveal">${v[0]}</small><h3 class="reveal">${v[1]}</h3>${p(v[2])}</div>`).join('')}</section>`;
-  if(b.type==='member')return `<section ${attr} data-member="${b.member}" data-identity-member="${b.member}" data-identity-era="${key}"><figure class="character-stage">${portraitFrame(key,b.member,'character-still')}</figure><div class="member-caption"><p class="kicker reveal">${escape(b.role)}</p>${identityHeading(key,b.member,b.name)}${p(b.summary)}</div></section>`;
-  if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy"><p class="kicker reveal">${escape(b.role)}</p>${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
+  if(b.type==='member')return `<section ${attr} data-member="${b.member}" data-identity-member="${b.member}" data-identity-era="${key}"><figure class="character-stage">${portraitFrame(key,b.member,'character-still')}</figure><div class="member-caption">${identityHeading(key,b.member,b.name)}${p(b.summary)}</div></section>`;
+  if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy">${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
   if(b.type==='quiz')return `<section ${attr}><div class="quiz-visual">${img('2018-ahri.webp','Bóng nhân vật K/DA cần nhận diện','quiz-image')}</div><div class="quiz-copy"><p class="kicker reveal">NHẬN DIỆN / POP/STARS</p><h2 class="reveal">BẠN NHẬN<br>RA AI?</h2>${p('Nhìn đường viền của dáng người, rồi chọn tên thành viên.')}<div class="choice-row">${Object.entries(people).map(([k,n])=>`<button data-guess="${k}">${n}</button>`).join('')}</div><p class="quiz-result" role="status" aria-live="polite">Một dáng hình, một cá tính.</p><button class="text-button" data-next-quiz>Dáng hình tiếp theo</button></div></section>`;
-  if(b.type==='comparison')return `<section ${attr}><p class="kicker reveal">ĐỐI CHIẾU / CÙNG MỘT NHÂN VẬT</p>${artHeading('2026-compare','BA GIAI ĐOẠN.','comparison-heading')}${tabs('compare')}<div class="compare-grid">${years.map(y=>`<figure><div class="compare-figure">${portraitFrame(y,'ahri','compare-portrait')}</div><figcaption>${emblem(y,'ahri')}<span><strong>${y}</strong>${names[y]}</span></figcaption></figure>`).join('')}</div><p class="compare-note" aria-live="polite"></p></section>`;
+  if(b.type==='comparison')return `<section ${attr}>${artHeading('2026-compare','BA GIAI ĐOẠN.','comparison-heading')}${tabs('compare')}<div class="compare-grid">${years.map(y=>`<figure><div class="compare-figure">${portraitFrame(y,'ahri','compare-portrait')}</div><figcaption>${emblem(y,'ahri')}<span><strong>${y}</strong>${names[y]}</span></figcaption></figure>`).join('')}</div><p class="compare-note" aria-live="polite"></p></section>`;
   if(b.type==='track')return `<section ${attr}><div class="track-content">${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</div></section>`;
-  if(b.type==='bridge')return `<section ${attr}><p class="kicker reveal">${escape(b.kicker)}</p>${sectionHeading(b.lines,key)}${p(b.text)}</section>`;
+  if(b.type==='bridge')return `<section ${attr}>${sectionHeading(b.lines,key)}${p(b.text)}</section>`;
   return '';
  }
  async function loadArticle(){
   if(articleReady)return;if(articlePromise)return articlePromise;
   articlePromise=(async()=>{
-   await Promise.all(years.map(key=>loadScript('chapters/'+key+'.js')));
+   await Promise.all(years.map(key=>loadScript('chapters/'+key+'.js?v=20261202-profiles')));
    let index=0;track.innerHTML=years.map(key=>`<section class="chapter-strip" data-chapter="${key}" aria-label="${key} · ${names[key]}">${chapters[key].blocks.map(b=>renderBlock(b,index++,key)).join('')}</section>`).join('');
    setupStories();
    blocks=$$('#track .block');reveals=$$('#track .reveal');readMax=reveals.map(()=>0);
@@ -201,7 +201,7 @@
    story.className='character-story story-'+era;story.dataset.storyEra=era;story.dataset.storyMember=member;story.dataset.introState='waiting';
    cover.className='block character-cover';cover.id=stage.id;cover.dataset.section=stage.dataset.section||member;cover.setAttribute('aria-label',people[member]+' · '+era+' · giới thiệu');
    const poster=era==='2020'?'assets/intro-v2/'+member+'/poster.png':'assets/character-intros/'+era+'/'+member+'/poster.webp';
-   cover.innerHTML=`<button class="cover-action" data-enter-character aria-label="Mở thông tin ${people[member]} ${era}"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img(poster,people[member]+' · '+era,'cover-poster')}<img class="cover-idle" alt="" hidden></span><span class="cover-signature">${emblem(era,member)}<span><small>${era} / ${names[era]}</small><strong>${people[member]}</strong></span></span></button>`;
+   cover.innerHTML=`<button class="cover-action" data-enter-character aria-label="Mở thông tin ${people[member]} ${era}"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img(poster,people[member]+' · '+era,'cover-poster')}<img class="cover-idle" alt="" hidden></span><span class="cover-signature">${emblem(era,member)}<span><strong>${people[member]}</strong></span></span></button>`;
    info.className='block character-information';info.id=stage.id+'-information';info.dataset.member=member;
    stage.id=stage.id+'-profile';stage.classList.remove('block');stage.removeAttribute('data-section');
    stage.before(story);story.append(cover,info);info.append(stage);

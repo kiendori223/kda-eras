@@ -36,6 +36,8 @@
 .chapter-strip[data-chapter="2020"] .prose-block h3:after{content:'';position:absolute;bottom:0;left:0;width:40px;height:1px;background:#7c8dab}
 .chapter-strip[data-chapter="2020"] .quote-block p{font-family:'Be Vietnam Pro',Arial,sans-serif;font-weight:300;font-style:normal;letter-spacing:-.055em;font-size:48px;line-height:1.4;color:#353b68}
 .chapter-strip[data-chapter="2020"] .identity-heading h2{font-family:KDA,Arial,sans-serif;font-weight:400;font-style:normal;letter-spacing:.04em;font-size:clamp(32px,3.5vw,48px);color:#263a5b;line-height:1.4}
+.chapter-strip[data-chapter="2020"] .identity-heading{container-type:inline-size}
+.chapter-strip[data-chapter="2020"] [data-identity-member="evelynn"] .identity-heading h2{font-size:clamp(22px,8cqw,40px)}
 .chapter-strip[data-chapter="2020"] .toc-year h3{font-family:'Be Vietnam Pro',Arial,sans-serif;font-weight:300;font-style:normal}
 .story-2020 .cover-signature strong{font-family:KDA,Arial,sans-serif;font-size:clamp(26px,3.5vw,44px);font-weight:400;font-style:normal;letter-spacing:.04em;line-height:1.5;color:#263a5b}
 

@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parent
 output=root/'_site'
 output.mkdir(exist_ok=True)
 manifest=json.loads((root/'site-manifest.json').read_text(encoding='utf-8'))
-for name in ['index.html','styles.css','editorial.css','editorial.js','motion.css','motion.js','motion-template.js']:
+for name in ['index.html','styles.css','editorial.css','typography.css','editorial.js','motion.css','motion.js','motion-template.js']:
     shutil.copy2(root/name,output/name)
 for archive in sorted(root.glob('assets-part-*.zip')):
     with zipfile.ZipFile(archive) as z:

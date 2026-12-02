@@ -81,6 +81,11 @@
   "assets/eyes-2026.webp": "6f93684e3dc6cbb36a52fb55dd5a2e2d9cb197033fbda2eaa9617866c0baaf71",
   "assets/fonts/BarlowCondensed-BlackItalic.ttf": "e1ed5d7e50c6a4498454d40509ce2362384a2c7870df3418fdbd010f81dffad3",
   "assets/fonts/BarlowCondensed-OFL.txt": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+  "assets/fonts/BeVietnamPro-Light.ttf": "f0b7143edac3fd99960312706cfa51cbafec28e7afa6d4afbd08a73bb246af13",
+  "assets/fonts/BeVietnamPro-OFL.txt": "6b7f8f73609a25ea78c891e34cf37b06f8a676b7ea986e941e43b009110f2a85",
+  "assets/fonts/BeVietnamPro-Regular.ttf": "cd1ef6e9d7db28ad5cdb88a65ccbe693870e60d340b791f349d248342b4fe4c3",
+  "assets/fonts/ChakraPetch-OFL.txt": "13831d02389d917d22fcfa6c79f98f8acbf61d230add0e73a4d4dc5f3bfb9e56",
+  "assets/fonts/ChakraPetch-SemiBold.ttf": "45264de3204ddbd5fb3e14a2402acd5c630d16650ae5fc221d2c52da46a6734b",
   "assets/fonts/KDA-Font-License.txt": "ec3aa671f6fa057d60c04afedc09ee07b679c6119720e7ce7e08f4bb2ba43acb",
   "assets/fonts/KDA-Source.txt": "e440276fa8980f357f4cd371532e423dbfc356a63b32d1a13cfe8f2caafa1093",
   "assets/fonts/KDA.ttf": "463da435dde41b15dfa241dd94479a201ae2be890808be590ff0d19274672fff",
@@ -120,11 +125,12 @@
   "chapters/2018.js": "94f7eae82eadb9373ba3e6821cf71f13ecf2317b1fd87853c7e3ff8c234d4673",
   "chapters/2020.js": "484edc4683db0c377ed5b68ed31d97b9e559e741294f4958310f93196890f6a3",
   "chapters/2026.js": "9643ca0b6eab11f826f2f260fafec9b91e17991caee396deac88cb0ea3524dd2",
-  "editorial.css": "2b10df5f9bc0848c56fd97c8ab1bccdcac9ffdf846666015604af9a6b4955857",
-  "editorial.js": "09759fa26a2818d93e2f06aec81e2656d75c8758360ab8fc025f3c46529b5ec6",
-  "index.html": "62ab20f029d7de8dc1020f5a5b1b88cb20b03c212079f70551561bf58bf0c1c2",
+  "editorial.css": "c83e8e4b34cf1a8ccf5673d66b9e434c11b747b3db95133e3d5fce151318cb1e",
+  "editorial.js": "7ea1cb211d8948a4318b726145346b0123c5a62d5c7b3580fafb5eebdf1708cf",
+  "index.html": "f857cd5f5d509218b334cbf0050b51948661d559a3f0b2f1fda8fc60ba5dd5ff",
   "motion-template.js": "2637e51d88a4028ad0d1eb6c0790017ae26e8ab99fab8419a7479feedeec3f84",
   "motion.css": "3489b2bd4dc3637594bc60deb220379e5dbdf81344915c9686b35e4340a4e732",
   "motion.js": "ac2ae68f635d98e3d37ab47d6a414b3f466568fde7b8eab82026fe2322ace172",
-  "styles.css": "a7594316027c81e36fc69b4f6b22b7a1c28e0845414ec478cc7694a3a0144a58"
+  "styles.css": "a7594316027c81e36fc69b4f6b22b7a1c28e0845414ec478cc7694a3a0144a58",
+  "typography.css": "84535e4dc085363976c3e51a853ce1304f4ab95da1d6325979cb088ffcb98db1"
 }

@@ -22,7 +22,7 @@
   return `<span ${attr}><span class="emblem-crop" style="width:${w*scale}%;height:${h*scale}%"><img data-src="${src}" alt="" decoding="async" style="width:${sheet.width/w*100}%;height:${sheet.height/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%"></span></span>`;
  }
  const identityHeading=(era,member,name)=>`<div class="identity-heading reveal">${emblem(era,member)}<h2>${escape(name)}</h2></div>`;
- const sectionHeading=lines=>`<h2 class="editorial-heading" style="--headline-length:${Math.max(...lines.map(l=>l.length))}">${lines.map(l=>`<span class="headline-line reveal"><span class="headline-ink">${escape(l)}</span></span>`).join('')}</h2>`;
+ const sectionHeading=lines=>`<h2 class="editorial-heading" aria-label="${escape(lines.join(' '))}" style="--headline-length:${Math.max(...lines.map(l=>l.length))}">${lines.map((l,i)=>`<span class="headline-line" style="--line-index:${i}"><span class="headline-ink">${l.split(' ').map((word,j)=>`<span class="type-word" style="--word-index:${j}">${escape(word)}</span>`).join(' ')}</span></span>`).join('')}</h2>`;
  const characterPortrait=(era,member)=>era==='2020'?'assets/intro-v2/'+member+'/poster.png':'assets/character-intros/'+era+'/'+member+'/information.webp';
  const portraitFrame=(era,member,cls)=>`<span class="reading-crop" data-portrait="${era}-${member}">${img(characterPortrait(era,member),people[member]+' · '+(era==='2026'&&member==='evelynn'?'HITMAKER':names[era])+' '+era,cls)}</span>`;
  const songArt={
@@ -98,7 +98,7 @@
   if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy"><p class="kicker reveal">${escape(b.role)}</p>${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
   if(b.type==='quiz')return `<section ${attr}><div class="quiz-visual">${img('2018-ahri.webp','Bóng nhân vật K/DA cần nhận diện','quiz-image')}</div><div class="quiz-copy"><p class="kicker reveal">NHẬN DIỆN / POP/STARS</p><h2 class="reveal">BẠN NHẬN<br>RA AI?</h2>${p('Nhìn đường viền của dáng người, rồi chọn tên thành viên.')}<div class="choice-row">${Object.entries(people).map(([k,n])=>`<button data-guess="${k}">${n}</button>`).join('')}</div><p class="quiz-result" role="status" aria-live="polite">Một dáng hình, một cá tính.</p><button class="text-button" data-next-quiz>Dáng hình tiếp theo</button></div></section>`;
   if(b.type==='comparison')return `<section ${attr}><p class="kicker reveal">ĐỐI CHIẾU / CÙNG MỘT NHÂN VẬT</p><h2 class="reveal">BA GIAI ĐOẠN.</h2>${tabs('compare')}<div class="compare-grid">${years.map(y=>`<figure><div class="compare-figure">${portraitFrame(y,'ahri','compare-portrait')}</div><figcaption>${emblem(y,'ahri')}<span><strong>${y}</strong>${names[y]}</span></figcaption></figure>`).join('')}</div><p class="compare-note" aria-live="polite"></p></section>`;
-  if(b.type==='track')return `<section ${attr}>${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</section>`;
+  if(b.type==='track')return `<section ${attr}><div class="track-content">${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</div></section>`;
   if(b.type==='bridge')return `<section ${attr}><p class="kicker reveal">${escape(b.kicker)}</p>${sectionHeading(b.lines)}${p(b.text)}</section>`;
   return '';
  }
@@ -124,8 +124,12 @@
   try{await loadArticle();if(token!==routeToken)return;lastVertical=vertical.matches;jumpTo(key+'-opening');initObservers();syncMotion();reader.focus({preventScroll:true});$('#app-status').textContent='Đã đến '+key+' '+names[key]}
   catch(error){track.innerHTML='<div class="load-message"><p>Chưa tải được bài viết. Hãy mở lại bằng MO_WEBSITE.cmd trong thư mục đầy đủ.</p><button class="text-button" data-home>Về trang chọn</button></div>'}
  }
+ let typographyObserver=null;
  function initObservers(){
   lazy?.disconnect();lazy=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const im=entry.target;im.src=im.dataset.src;delete im.dataset.src;lazy.unobserve(im)}},{root:reader,rootMargin:vertical.matches?'80% 0px':'0px 80%'});$$('#track img[data-src]').forEach(im=>lazy.observe(im));
+  typographyObserver?.disconnect();
+  typographyObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-typeset');typographyObserver.unobserve(entry.target)}},{root:reader,threshold:.25});
+  $$('#track .editorial-heading,#track .era-wordmark,#track .song-title,#track .identity-heading,#track .prose-block h3,#track .quote-block>p').forEach(el=>{el.classList.add('type-entrance');typographyObserver.observe(el)});
  }
  function schedule(){if(!frame&&!document.hidden&&!magazine.hidden&&articleReady)frame=requestAnimationFrame(updateReading)}
  function updateReading(){

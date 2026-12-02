@@ -1,0 +1,278 @@
+(()=>{
+ 'use strict';
+ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+ const reader=$('#reader'),track=$('#track'),selector=$('#selector'),magazine=$('#magazine'),cursor=$('.gold-cursor'),gallery=$('.gallery'),host=$('#motion-host');
+ const vertical=matchMedia('(max-width:760px),(max-height:570px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
+ host.setAttribute('aria-hidden','true');
+ const years=['2018','2020','2026'],names={2018:'POP/STARS',2020:'ALL OUT',2026:'FIRESTARTER'},people={ahri:'Ahri',akali:'Akali',evelynn:'Evelynn',kaisa:'Kai’Sa'};
+ const chapters={},scripts=new Map();
+ let articlePromise=null,articleReady=false,year=null,frame=0,reveals=[],readMax=[],blocks=[],stories=[],activeBlock=0,lastVertical=vertical.matches,routeToken=0,lazy=null,lastLink=null,motionPromise=null,introToken=0,currentIntro=null,cursorFrame=0,point={x:0,y:0};
+ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isReduced=()=>reduced.matches;
+ const p=s=>'<p class="reveal">'+escape(s)+'</p>';
+ const img=(src,alt,cls='')=>`<img class="${cls}" data-src="${escape(src.startsWith('assets/')?src:'assets/editorial/'+src)}" alt="${escape(alt)}" decoding="async">`;
+ const emblemSheets={
+  2018:{src:'assets/icons/2018-popstars-sheet.png',width:1774,height:887,crops:{ahri:[15,250,415,380],akali:[435,250,390,390],evelynn:[830,310,470,285],kaisa:[1305,290,460,330]}},
+  2020:{src:'assets/icons/2020-baddest-reference.jpg',width:640,height:1136,crops:{ahri:[102,1002,77,78],akali:[462,1005,77,79],evelynn:[223,1004,72,77],kaisa:[342,1002,76,82]}},
+  2026:{width:320,height:400,crops:{ahri:[21,99,280,217],akali:[77,5,166,395],evelynn:[42,68,238,266],kaisa:[41,54,238,292]}}
+ };
+ function emblem(era,member){
+  const label='Biểu tượng '+people[member]+' · '+names[era]+' '+era,attr=`class="era-emblem emblem-${era}" data-emblem-era="${era}" data-emblem-member="${member}" role="img" aria-label="${escape(label)}"`;
+  const sheet=emblemSheets[era],[x,y,w,h]=sheet.crops[member],scale=100/Math.max(w,h),src=era==='2026'?'assets/kda/2026/'+member+'-symbol-chrome.webp':sheet.src;
+  return `<span ${attr}><span class="emblem-crop" style="width:${w*scale}%;height:${h*scale}%"><img data-src="${src}" alt="" decoding="async" style="width:${sheet.width/w*100}%;height:${sheet.height/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%"></span></span>`;
+ }
+ const identityHeading=(era,member,name)=>`<div class="identity-heading reveal">${emblem(era,member)}<h2>${escape(name)}</h2></div>`;
+ const sectionHeading=lines=>`<h2 class="editorial-heading" style="--headline-length:${Math.max(...lines.map(l=>l.length))}">${lines.map(l=>`<span class="headline-line reveal"><span class="headline-ink">${escape(l)}</span></span>`).join('')}</h2>`;
+ const characterPortrait=(era,member)=>era==='2020'?'assets/intro-v2/'+member+'/poster.png':'assets/character-intros/'+era+'/'+member+'/information.webp';
+ const portraitFrame=(era,member,cls)=>`<span class="reading-crop" data-portrait="${era}-${member}">${img(characterPortrait(era,member),people[member]+' · '+(era==='2026'&&member==='evelynn'?'HITMAKER':names[era])+' '+era,cls)}</span>`;
+ const songArt={
+  "POP/STARS": [
+    "popstars",
+    1600,
+    218
+  ],
+  "THE BADDEST": [
+    "baddest",
+    1600,
+    407
+  ],
+  "MORE": [
+    "more",
+    1600,
+    325
+  ],
+  "VILLAIN": [
+    "villain",
+    1600,
+    542
+  ],
+  "DRUM GO DUM": [
+    "drum",
+    1600,
+    599
+  ],
+  "I’LL SHOW YOU": [
+    "showyou",
+    1600,
+    282
+  ],
+  "FIRESTARTER": [
+    "firestarter",
+    1600,
+    262
+  ],
+  "WATCH ME": [
+    "watchme",
+    1600,
+    455
+  ],
+  "GIRLS": [
+    "girls",
+    1600,
+    568
+  ]
+};
+ function songHeading(title){
+  const art=songArt[title];if(!art)return `<h3 class="reveal event-wordmark">${escape(title)}</h3>`;
+  const [name,w,h]=art;
+  return `<h3 class="song-title song-${name} reveal" aria-label="${escape(title)}"><span class="song-art-window" aria-hidden="true" style="aspect-ratio:${w}/${h}"><img class="song-art" width="${w}" height="${h}" data-src="assets/song-type/${name}-transparent.png" alt="" decoding="async"></span></h3>`;
+ }
+ const heroWordmark=(era,title)=>{
+  const word=(text,extra='')=>`<span class="wordmark-word ${extra}" data-text="${text}">${text}</span>`;
+  const letters=era==='2018'?word('POP')+'<span class="wordmark-slash">/</span>'+word('STARS'):era==='2020'?word('ALL')+word('OUT'):word('FIRE')+word('STARTER','wordmark-hot');
+  return `<h1 class="era-wordmark wordmark-${era}" aria-label="${escape(title)}"><span class="wordmark-visual" aria-hidden="true">${letters}<i class="wordmark-streak"></i><i class="wordmark-spark"></i></span></h1>`;
+ };
+ let activeCover=null,coverEntered=0,sceneRoot=null,sceneCanvas=null,touchOrigin=null;
+ const tabs=(action)=>`<div class="member-tabs" aria-label="Chọn nhân vật">${Object.entries(people).map(([key,name])=>`<button data-${action}="${key}" aria-pressed="${key==='ahri'}">${name}</button>`).join('')}</div>`;
+ window.registerChapter=(key,data)=>{chapters[key]=data};
+ function loadScript(src){if(scripts.has(src))return scripts.get(src);const pending=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>{scripts.delete(src);script.remove();reject(new Error('Chưa tải được nội dung'))};document.head.append(script)});scripts.set(src,pending);return pending}
+ function renderBlock(b,index,key){
+  const attr=`class="block ${b.type}-block" data-block="${index}" ${b.id?`id="section-${key}-${b.id}" data-section="${b.id}"`:''}`;
+  if(b.type==='hero')return `<figure ${attr}>${img(b.image,b.alt)}<div class="hero-type"><p class="kicker">${escape(b.kicker)}</p>${heroWordmark(key,b.title)}</div><figcaption>${escape(b.caption)}</figcaption></figure>`;
+  if(b.type==='title')return `<section ${attr}><p class="kicker reveal">${escape(b.eyebrow)}</p>${sectionHeading(b.lines)}<p class="deck reveal">${escape(b.deck)}</p></section>`;
+  if(b.type==='prose')return `<section ${attr}><h3 class="reveal">${escape(b.heading)}</h3>${b.paragraphs.map(p).join('')}${b.note?`<div class="editor-note reveal">${escape(b.note)}</div>`:''}</section>`;
+  if(b.type==='figure')return `<figure ${attr.replace('figure-block',`image-block ${b.shape||''} ${b.contain?'contain':''}`)}>${img(b.src||b.image,b.alt)}<figcaption>${escape(b.caption)}</figcaption></figure>`;
+  if(b.type==='quote')return `<aside ${attr}><p class="reveal">${escape(b.text)}</p><small class="reveal">${escape(b.credit)}</small></aside>`;
+  if(b.type==='voices')return `<section ${attr} aria-label="Giọng hát trong POP/STARS">${b.items.map(v=>`<div class="voice"><small class="reveal">${v[0]}</small><h3 class="reveal">${v[1]}</h3>${p(v[2])}</div>`).join('')}</section>`;
+  if(b.type==='member')return `<section ${attr} data-member="${b.member}" data-identity-member="${b.member}" data-identity-era="${key}"><figure class="character-stage">${portraitFrame(key,b.member,'character-still')}</figure><div class="member-caption"><p class="kicker reveal">${escape(b.role)}</p>${identityHeading(key,b.member,b.name)}${p(b.summary)}</div></section>`;
+  if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy"><p class="kicker reveal">${escape(b.role)}</p>${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
+  if(b.type==='quiz')return `<section ${attr}><div class="quiz-visual">${img('2018-ahri.webp','Bóng nhân vật K/DA cần nhận diện','quiz-image')}</div><div class="quiz-copy"><p class="kicker reveal">NHẬN DIỆN / POP/STARS</p><h2 class="reveal">BẠN NHẬN<br>RA AI?</h2>${p('Nhìn đường viền của dáng người, rồi chọn tên thành viên.')}<div class="choice-row">${Object.entries(people).map(([k,n])=>`<button data-guess="${k}">${n}</button>`).join('')}</div><p class="quiz-result" role="status" aria-live="polite">Một dáng hình, một cá tính.</p><button class="text-button" data-next-quiz>Dáng hình tiếp theo</button></div></section>`;
+  if(b.type==='comparison')return `<section ${attr}><p class="kicker reveal">ĐỐI CHIẾU / CÙNG MỘT NHÂN VẬT</p><h2 class="reveal">BA GIAI ĐOẠN.</h2>${tabs('compare')}<div class="compare-grid">${years.map(y=>`<figure><div class="compare-figure">${portraitFrame(y,'ahri','compare-portrait')}</div><figcaption>${emblem(y,'ahri')}<span><strong>${y}</strong>${names[y]}</span></figcaption></figure>`).join('')}</div><p class="compare-note" aria-live="polite"></p></section>`;
+  if(b.type==='track')return `<section ${attr}>${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</section>`;
+  if(b.type==='bridge')return `<section ${attr}><p class="kicker reveal">${escape(b.kicker)}</p>${sectionHeading(b.lines)}${p(b.text)}</section>`;
+  return '';
+ }
+ async function loadArticle(){
+  if(articleReady)return;if(articlePromise)return articlePromise;
+  articlePromise=(async()=>{
+   await Promise.all(years.map(key=>loadScript('chapters/'+key+'.js')));
+   let index=0;track.innerHTML=years.map(key=>`<section class="chapter-strip" data-chapter="${key}" aria-label="${key} · ${names[key]}">${chapters[key].blocks.map(b=>renderBlock(b,index++,key)).join('')}</section>`).join('');
+   setupStories();
+   blocks=$$('#track .block');reveals=$$('#track .reveal');readMax=reveals.map(()=>0);
+   reveals.forEach(el=>el.dataset.revealOffset=[...el.closest('.block').querySelectorAll('.reveal')].indexOf(el)*14);
+   $('#toc-list').innerHTML=years.map(key=>`<section class="toc-year"><h3>${key} · ${names[key]}</h3>${chapters[key].sections.map(([id,name])=>`<button data-jump="${key}-${id}">${escape(name)}</button>`).join('')}</section>`).join('');
+   articleReady=true;updateCompare('ahri',false);
+  })().catch(error=>{articlePromise=null;throw error});return articlePromise;
+ }
+ function setYear(key){if(year===key)return;year=key;document.body.dataset.era=key;document.title='K/DA — '+names[key];$$('.era-switch [data-route]').forEach(b=>b.setAttribute('aria-current',b.dataset.route===key?'page':'false'))}
+ function navigate(key){const hash=key?'#giai-doan-'+key:'#chon-giai-doan';if(location.hash!==hash)history.pushState(null,'',hash);syncRoute()}
+ async function syncRoute(){
+  const key=location.hash.match(/^#giai-doan-(2018|2020|2026)$/)?.[1],token=++routeToken;closeToc();finishIntro();stopCoverIdle();activeCover=null;
+  if(!key){magazine.hidden=true;selector.hidden=false;document.body.classList.remove('reading');delete document.body.dataset.era;year=null;cancelAnimationFrame(frame);frame=0;lastLink?.focus({preventScroll:true});document.title='K/DA — Ba giai đoạn';return}
+  selector.hidden=true;magazine.hidden=false;document.body.classList.add('reading');setYear(key);
+  if(!articleReady)track.innerHTML='<p class="load-message" role="status">Đang mở câu chuyện K/DA…</p>';
+  try{await loadArticle();if(token!==routeToken)return;lastVertical=vertical.matches;jumpTo(key+'-opening');initObservers();syncMotion();reader.focus({preventScroll:true});$('#app-status').textContent='Đã đến '+key+' '+names[key]}
+  catch(error){track.innerHTML='<div class="load-message"><p>Chưa tải được bài viết. Hãy mở lại bằng MO_WEBSITE.cmd trong thư mục đầy đủ.</p><button class="text-button" data-home>Về trang chọn</button></div>'}
+ }
+ function initObservers(){
+  lazy?.disconnect();lazy=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const im=entry.target;im.src=im.dataset.src;delete im.dataset.src;lazy.unobserve(im)}},{root:reader,rootMargin:vertical.matches?'80% 0px':'0px 80%'});$$('#track img[data-src]').forEach(im=>lazy.observe(im));
+ }
+ function schedule(){if(!frame&&!document.hidden&&!magazine.hidden&&articleReady)frame=requestAnimationFrame(updateReading)}
+ function updateReading(){
+  frame=0;if(magazine.hidden||document.hidden)return;const v=vertical.matches,box=reader.getBoundingClientRect(),extent=v?box.height:box.width,start=v?box.top:box.left;
+  reveals.forEach((el,i)=>{const rect=el.getBoundingClientRect(),pos=(v?rect.top:rect.left)-start;let progress=isReduced()?1:Math.max(0,Math.min(1,(extent-24-pos-(v?0:Number(el.dataset.revealOffset)))/(extent*.23)));progress=Math.max(readMax[i]||0,progress);readMax[i]=progress;el.style.setProperty('--reveal',progress.toFixed(4));el.style.setProperty('--reveal-x',((1-progress)*16).toFixed(2)+'px')});
+  const current=v?reader.scrollTop:reader.scrollLeft,total=v?reader.scrollHeight-reader.clientHeight:reader.scrollWidth-reader.clientWidth,progress=total>0?Math.min(1,current/total):0;
+  $('.progress-line>span').style.transform='scaleX('+progress+')';$('.progress-line').setAttribute('aria-valuenow',Math.round(progress*100));$('#read-percent').textContent=Math.round(progress*100)+'%';
+  let activeYear=years[0];for(const strip of $$('.chapter-strip')){const r=strip.getBoundingClientRect();if((v?r.top:r.left)-start<=extent*.45)activeYear=strip.dataset.chapter}setYear(activeYear);
+  let label=chapters[activeYear].sections[0][1];for(const [id,name] of chapters[activeYear].sections){const rect=$('#section-'+activeYear+'-'+id)?.getBoundingClientRect();if(rect&&(v?rect.top-box.top:rect.left-box.left)<=extent*.45)label=name}$('#section-name').textContent=activeYear+' · '+label;
+  let distance=Infinity;blocks.forEach((el,i)=>{const r=el.getBoundingClientRect(),d=Math.abs((v?r.top:r.left)-start);if(d<distance){distance=d;activeBlock=i}});
+  const end=$('#section-2026-end')?.getBoundingClientRect();
+  document.body.classList.toggle('at-the-end',!!end&&Math.abs((v?end.top:end.left)-start)<extent*.08);
+  updateIntros();
+ }
+ function scrollBlock(el){if(!el)return;const rect=el.getBoundingClientRect(),box=reader.getBoundingClientRect();if(vertical.matches)reader.scrollTop+=rect.top-box.top;else reader.scrollLeft+=rect.left-box.left;schedule()}
+ function jumpTo(id){finishIntro();scrollBlock($('#section-'+id))}
+ function advanceToEnd(){
+  const farewell=$('.farewell-information'),end=$('#section-2026-end');if(!farewell||!end||currentIntro)return false;
+  const v=vertical.matches,b=reader.getBoundingClientRect(),r=farewell.getBoundingClientRect(),extent=v?b.height:b.width,offset=(v?r.top:r.left)-(v?b.top:b.left);
+  if(Math.abs(offset)>extent*.15)return false;
+  const target=end.getBoundingClientRect();reader.scrollTo({[v?'top':'left']:(v?reader.scrollTop:reader.scrollLeft)+(v?target.top-b.top:target.left-b.left),behavior:isReduced()?'instant':'smooth'});return true;
+ }
+ reader.addEventListener('scroll',schedule,{passive:true});
+ reader.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.target.closest('dialog,select,input,textarea'))return;
+  if(currentIntro){e.preventDefault();return}
+  const amount=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+  if(amount>0&&advanceToEnd()){e.preventDefault();return}
+  if(activeCover&&amount>0){e.preventDefault();if(performance.now()-coverEntered>240)startIntro(activeCover);return}
+  if(!vertical.matches&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();reader.scrollLeft+=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?reader.clientWidth:1);schedule()}
+ },{passive:false});
+ reader.addEventListener('touchstart',e=>{touchOrigin=e.touches[0]?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+ reader.addEventListener('touchmove',e=>{if(!touchOrigin)return;const t=e.touches[0],d=vertical.matches?touchOrigin.y-t.clientY:touchOrigin.x-t.clientX;if(currentIntro){e.preventDefault();return}if(d>24&&advanceToEnd()){e.preventDefault();touchOrigin=null;return}if(activeCover&&d>24){e.preventDefault();startIntro(activeCover);touchOrigin=null}},{passive:false});
+ reader.addEventListener('touchend',()=>{touchOrigin=null},{passive:true});
+ reader.addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)&&!e.shiftKey&&!e.target.closest('button')){if(advanceToEnd()){e.preventDefault();e.stopImmediatePropagation();return}if(activeCover||currentIntro){e.preventDefault();e.stopImmediatePropagation();if(activeCover)startIntro(activeCover)}}});
+ reader.addEventListener('keydown',e=>{if(vertical.matches||e.target!==reader)return;const delta={ArrowRight:100,ArrowDown:100,ArrowLeft:-100,ArrowUp:-100,PageDown:reader.clientWidth*.7,PageUp:-reader.clientWidth*.7,' ':reader.clientWidth*.7};if(e.key in delta){e.preventDefault();reader.scrollLeft+=delta[e.key]*(e.shiftKey&&e.key===' '?-1:1)}else if(e.key==='Home'){e.preventDefault();reader.scrollLeft=0}else if(e.key==='End'){e.preventDefault();reader.scrollLeft=reader.scrollWidth}});
+ window.addEventListener('resize',()=>{if(!articleReady||magazine.hidden)return;finishIntro();if(lastVertical!==vertical.matches){const anchor=blocks[activeBlock];lastVertical=vertical.matches;reader.scrollTop=0;reader.scrollLeft=0;scrollBlock(anchor);initObservers()}schedule()},{passive:true});
+ function syncMotion(){document.body.classList.toggle('no-motion',isReduced());if(isReduced()){finishIntro();stopCoverIdle();stories.forEach(openStory)}syncPosters();schedule()}
+ reduced.addEventListener('change',syncMotion);
+ function closeToc(){const dialog=$('#toc-dialog');if(dialog.open){dialog.close();document.body.append(cursor);$('#toc-open').focus({preventScroll:true})}}
+ $('#toc-open').addEventListener('click',()=>{$('#toc-dialog').showModal();$('#toc-dialog').append(cursor)});$('#toc-dialog').addEventListener('cancel',e=>{e.preventDefault();closeToc()});$('#back-selector').addEventListener('click',()=>navigate(null));
+ let quizIndex=0;const quizPeople=['ahri','akali','evelynn','kaisa'],quizClues={ahri:'Ahri — đôi tai cáo giữ nét nhận diện ở đường viền phần đầu.',akali:'Akali — chiếc mũ và khối áo khoác phồng gợi chất đường phố.',evelynn:'Evelynn — tư thế ngồi và đường nét sắc tạo nên dáng hình riêng.',kaisa:'Kai’Sa — dáng đứng, tóc búi và trang phục ôm cơ thể.'};
+ function guess(key){const answer=quizPeople[quizIndex];if(key===answer){$('.quiz-visual').classList.add('is-revealed');$('.quiz-result').textContent='Đúng rồi. '+quizClues[answer];$('.quiz-image').alt=people[answer]+' POP/STARS'}else $('.quiz-result').textContent='Chưa đúng. Thử nhìn đường viền đầu và phom trang phục.'}
+ function nextQuiz(){quizIndex=(quizIndex+1)%4;const im=$('.quiz-image');im.src='assets/editorial/2018-'+quizPeople[quizIndex]+'.webp';delete im.dataset.src;im.alt='Bóng nhân vật K/DA cần nhận diện';$('.quiz-visual').classList.remove('is-revealed');$('.quiz-result').textContent='Một dáng hình, một cá tính.'}
+ const comparisonNotes={ahri:'Ahri: từ bodysuit đen viền vàng, sang bạc xanh và tóc hồng, rồi các mảng đỏ đen của FIRESTARTER. Đôi tai cáo vẫn giữ điểm nhận diện.',akali:'Akali: mũ lưỡi trai và áo phồng của 2018 nhường chỗ cho áo khoác ngắn và đường cắt sắc năm 2020; FIRESTARTER đưa sắc nóng và phom rộng trở lại.',evelynn:'Evelynn: tóc tím và tư thế ngồi của POP/STARS, tóc bạc cùng dáng áo bất đối xứng của ALL OUT, rồi đỏ đen trong FIRESTARTER.',kaisa:'Kai’Sa: từ tím đen sang bạc xanh, rồi đỏ đen và kim loại. Cặp vũ khí vai vẫn là dấu hiệu nhận diện. Các hình đối chiếu dùng bản render riêng, đầy đủ toàn thân.'};
+ function updateCompare(member,load=true){const section=$('.comparison-block');if(!section)return;section.querySelectorAll('[data-compare]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.compare===member)));section.querySelectorAll('.compare-portrait').forEach((im,i)=>{const src=characterPortrait(years[i],member);im.closest('.reading-crop').dataset.portrait=years[i]+'-'+member;if(load){im.src=src;delete im.dataset.src}else im.dataset.src=src;im.alt=people[member]+' · '+years[i]+' '+names[years[i]]});if(load)section.querySelectorAll('.compare-grid figcaption').forEach((caption,i)=>{const old=caption.querySelector('.era-emblem');old.querySelectorAll('img').forEach(im=>lazy?.unobserve(im));old.outerHTML=emblem(years[i],member);caption.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;delete im.dataset.src})});section.querySelector('.compare-note').textContent=comparisonNotes[member]}
+ async function ensureMotion(){if(motionPromise)return motionPromise;motionPromise=(async()=>{await loadScript('motion-template.js');await new Promise((resolve,reject)=>{const link=document.createElement('link');link.rel='stylesheet';link.href='motion.css';link.onload=resolve;link.onerror=()=>{link.remove();reject(new Error('Không tải được chuyển động'))};document.head.append(link)});host.innerHTML=window.KDA_MOTION_TEMPLATE;await loadScript('motion.js');window.mountKdaMotion()})().catch(e=>{motionPromise=null;throw e});return motionPromise}
+ function setupStories(){
+  for(const stage of $$('[data-identity-member]')){
+   const era=stage.dataset.identityEra,member=stage.dataset.identityMember,story=document.createElement('div'),info=document.createElement('section'),cover=document.createElement('section');
+   story.className='character-story story-'+era;story.dataset.storyEra=era;story.dataset.storyMember=member;story.dataset.introState='waiting';
+   cover.className='block character-cover';cover.id=stage.id;cover.dataset.section=stage.dataset.section||member;cover.setAttribute('aria-label',people[member]+' · '+era+' · giới thiệu');
+   const poster=era==='2020'?'assets/intro-v2/'+member+'/poster.png':'assets/character-intros/'+era+'/'+member+'/poster.webp';
+   cover.innerHTML=`<button class="cover-action" data-enter-character aria-label="Mở thông tin ${people[member]} ${era}"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img(poster,people[member]+' · '+era,'cover-poster')}<img class="cover-idle" alt="" hidden></span><span class="cover-signature">${emblem(era,member)}<span><small>${era} / ${names[era]}</small><strong>${people[member]}</strong></span></span></button>`;
+   info.className='block character-information';info.id=stage.id+'-information';info.dataset.member=member;
+   stage.id=stage.id+'-profile';stage.classList.remove('block');stage.removeAttribute('data-section');
+   stage.before(story);story.append(cover,info);info.append(stage);
+   // Extended 2020 copy follows the full-viewport portrait on the same article.
+  }
+  const ending=$('.chapter-strip[data-chapter="2026"]>.bridge-block:last-child');
+  if(ending){
+   const finale=document.createElement('div');finale.className='character-story story-2026 farewell-story';finale.dataset.storyEra='2026';finale.dataset.storyMember='evelynn';finale.dataset.farewell='true';finale.dataset.introState='waiting';
+   finale.innerHTML=`<section class="block character-cover farewell-cover" id="section-2026-farewell" data-section="farewell" aria-label="Evelynn · màn chào kết"><button class="cover-action" data-enter-character aria-label="Evelynn gọi bốn thành viên chào kết"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img('assets/character-intros/2026/evelynn/poster.webp','Evelynn · màn chào kết','cover-poster')}<img class="cover-idle" alt="" hidden></span></button></section><section class="block character-information farewell-information" id="section-2026-farewell-information" aria-label="Bốn thành viên K/DA chào tạm biệt"><div class="farewell-lineup">${['ahri','akali','kaisa','evelynn'].map(m=>`<figure data-farewell-member="${m}"><div class="farewell-performer"><span class="farewell-crop">${img('assets/character-intros/2026/'+m+'/wave-poster.webp',people[m]+' · K/DA 2026','farewell-poster')}<img class="farewell-idle" alt="" hidden></span></div></figure>`).join('')}</div></section>`;
+   ending.after(finale);
+   finale.insertAdjacentHTML('afterend','<section class="block end-block" id="section-2026-end" aria-label="The End"><h2 class="reveal">THE END</h2></section>');
+  }
+  stories=$$('.character-story');
+  sceneRoot=document.createElement('div');sceneRoot.className='character-scene-layer';sceneRoot.hidden=true;sceneRoot.innerHTML='<div class="scene-canvas" aria-hidden="true"></div><button class="intro-read-now" data-read-now>Đọc ngay</button>';
+  magazine.append(sceneRoot);sceneCanvas=sceneRoot.querySelector('.scene-canvas');
+ }
+ function openStory(story){story.dataset.introState='reading';story.classList.add('is-revealed')}
+ function stopCoverIdle(){
+  for(const im of $$('.cover-idle[src]')){im.onload=null;im.onerror=null;im.removeAttribute('src');im.hidden=true;im.closest('.character-cover').classList.remove('has-idle')}
+  for(const im of $$('.farewell-idle[src]')){im.onload=null;im.removeAttribute('src');im.hidden=true;im.parentElement.classList.remove('has-idle')}
+ }
+ function updateFarewellIdle(){
+  const info=$('.farewell-information');if(!info)return;
+  const r=info.getBoundingClientRect(),b=reader.getBoundingClientRect(),visible=vertical.matches?Math.abs(r.top-b.top)<b.height*.5:Math.abs(r.left-b.left)<b.width*.5;
+  for(const im of info.querySelectorAll('.farewell-idle')){
+   if(visible&&!document.hidden&&!isReduced()){
+    if(!im.hasAttribute('src')){im.onload=()=>{im.hidden=false;im.parentElement.classList.add('has-idle')};im.src='assets/character-intros/2026/'+im.closest('[data-farewell-member]').dataset.farewellMember+'/wave.webp'}
+   }else if(im.hasAttribute('src')){im.onload=null;im.removeAttribute('src');im.hidden=true;im.parentElement.classList.remove('has-idle')}
+  }
+ }
+ function playCoverIdle(story){
+  if(isReduced()||document.hidden||currentIntro)return;
+  const cover=story.firstElementChild,im=cover.querySelector('.cover-idle');if(im.hasAttribute('src'))return;
+  const era=story.dataset.storyEra,member=story.dataset.storyMember;
+  im.onload=()=>{if(activeCover===story&&!currentIntro){im.hidden=false;cover.classList.add('has-idle')}};
+  im.onerror=()=>{im.hidden=true;cover.classList.remove('has-idle')};
+  im.src=era==='2020'?'assets/intro-v2/'+member+'/idle.webp':'assets/character-intros/'+era+'/'+member+'/idle.webp';
+ }
+ function finishIntro(){
+  if(!currentIntro)return;const intro=currentIntro;currentIntro=null;introToken++;
+  intro.timers.forEach(clearTimeout);intro.cancelScene?.();if(intro.actorImage){intro.actorImage.onload=null;intro.actorImage.onerror=null;intro.actorImage.removeAttribute('src')}
+  window.KDA_MOTION_COVER=null;window.KDA_MOTION_FINISH=null;window.KdaIntro?.skip();host.hidden=true;host.classList.remove('has-revealed');host.querySelectorAll('img').forEach(im=>im.removeAttribute('src'));document.body.append(host);
+  openStory(intro.story);sceneRoot.hidden=true;sceneCanvas.replaceChildren();reader.classList.remove('scene-locked');intro.story.classList.remove('is-introducing');
+  reader.focus({preventScroll:true});schedule();
+ }
+ async function startIntro(story){
+  if(currentIntro)return;const cover=story.firstElementChild,information=story.querySelector('.character-information'),era=story.dataset.storyEra,member=story.dataset.storyMember;
+  stopCoverIdle();activeCover=null;
+  if(isReduced()){openStory(story);scrollBlock(information);return}
+  const token=++introToken,intro=currentIntro={story,stage:cover,era,member,timers:[],token};story.dataset.introState='running';story.classList.add('is-introducing');
+  const colors=getComputedStyle(story);for(const key of ['--paper','--ink','--accent','--rule'])sceneRoot.style.setProperty(key,colors.getPropertyValue(key));
+  sceneRoot.dataset.era=era;sceneRoot.hidden=false;sceneCanvas.innerHTML='<div class="scene-wait">'+cover.querySelector('.cover-action').innerHTML+'</div>';sceneCanvas.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;delete im.dataset.src});sceneCanvas.querySelector('.cover-idle')?.remove();
+  scrollBlock(information);reader.classList.add('scene-locked');if(story.dataset.farewell)updateFarewellIdle();
+  // Decode the reading scene while it is still fully concealed, so neither
+  // its portrait nor its emblem can pop in after the screen has opened.
+  const readingReady=Promise.all([...information.querySelectorAll('img')].filter(im=>!im.classList.contains('farewell-idle')).map(im=>{if(im.dataset.src){im.src=im.dataset.src;delete im.dataset.src}return im.decode().catch(()=>{})}));
+  intro.timers.push(setTimeout(()=>{if(currentIntro===intro)finishIntro()},14000));
+  if(era!=='2020'){
+   try{
+    await Promise.all([loadScript('assets/character-intros/scenes.js'),loadScript('assets/character-intros/motion-data.js'),readingReady]);if(currentIntro!==intro)return;
+    const im=intro.actorImage=new Image();im.alt='';im.onload=()=>{if(currentIntro!==intro||token!==introToken)return;im.onload=null;intro.cancelScene=window.playCharacterScene({layer:sceneCanvas,era,member,image:im,farewell:!!story.dataset.farewell,onReveal:()=>{if(currentIntro===intro)openStory(story)},onFinish:()=>{if(currentIntro===intro)finishIntro()}})};
+    im.onerror=()=>{if(currentIntro===intro)finishIntro()};im.src='assets/character-intros/'+era+'/'+member+'/entrance.webp';
+   }catch(error){if(currentIntro===intro)finishIntro()}return;
+  }
+  try{
+   await Promise.all([ensureMotion(),readingReady]);if(currentIntro!==intro||token!==introToken)return;
+   sceneCanvas.innerHTML='<div class="scene-backdrop"></div>';sceneCanvas.append(host);
+   const w=sceneCanvas.clientWidth,h=sceneCanvas.clientHeight;for(const [key,value] of Object.entries({x:w*.12,y:h*.04,w:w*.76,h:h*.89}))host.style.setProperty('--actor-'+key,value+'px');
+   host.hidden=false;
+   window.KDA_MOTION_COVER=()=>{if(currentIntro===intro){openStory(story);host.classList.add('has-revealed');sceneCanvas.querySelector('.scene-backdrop').classList.add('is-open')}};
+   window.KDA_MOTION_FINISH=()=>{if(currentIntro===intro)finishIntro()};window.KdaIntro.start(member);
+  }catch(error){if(currentIntro===intro)finishIntro()}
+ }
+ function updateIntros(){
+  if(magazine.hidden||document.hidden||!articleReady||currentIntro)return;
+  const v=vertical.matches,box=reader.getBoundingClientRect(),start=v?box.top:box.left,extent=v?box.height:box.width;
+  const next=stories.find(story=>{const r=story.firstElementChild.getBoundingClientRect(),near=(v?r.top:r.left)-start;return Math.abs(near)<extent*.26});
+  if(next!==activeCover){stopCoverIdle();activeCover=next||null;if(next){coverEntered=performance.now();scrollBlock(next.firstElementChild)}}
+  if(activeCover)playCoverIdle(activeCover);
+  updateFarewellIdle();
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentIntro)finishIntro()});
+ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;if(b.hasAttribute('data-enter-character')){startIntro(b.closest('.character-story'))}else if(b.matches('.era-link')){e.preventDefault();lastLink=b;navigate(b.closest('.era').dataset.year)}else if(b.dataset.route)navigate(b.dataset.route);else if(b.hasAttribute('data-home'))navigate(null);else if(b.hasAttribute('data-read-now'))finishIntro();else if(b.dataset.jump){closeToc();jumpTo(b.dataset.jump);reader.focus({preventScroll:true})}else if(b.dataset.close==='toc-dialog')closeToc();else if(b.dataset.guess)guess(b.dataset.guess);else if(b.hasAttribute('data-next-quiz'))nextQuiz();else if(b.dataset.compare)updateCompare(b.dataset.compare)});
+ function scrollToEra(key){const era=$('.era[data-year="'+key+'"]');if(gallery.scrollWidth<=gallery.clientWidth+2)return;gallery.scrollTo({left:era.offsetLeft-gallery.offsetLeft-(gallery.clientWidth-era.clientWidth)/2,behavior:isReduced()?'instant':'smooth'})}
+ $$('[data-scroll-era]').forEach(b=>b.addEventListener('click',()=>scrollToEra(b.dataset.scrollEra)));
+ const pager=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>.6)$$('[data-scroll-era]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scrollEra===e.target.dataset.year)))},{root:gallery,threshold:[.6,.8]});$$('.era').forEach(el=>pager.observe(el));
+ function syncPoster(era){const link=era.querySelector('.era-link'),open=!fine.matches||isReduced()||link.matches(':hover,:focus-visible');era.classList.toggle('is-active',open&&fine.matches);era.querySelector('.poster').classList.toggle('is-open',open)}
+ function syncPosters(){$$('.era').forEach(syncPoster)}
+ $$('.era').forEach(era=>{const link=era.querySelector('.era-link');['pointerenter','pointerleave','focus','blur'].forEach(type=>link.addEventListener(type,()=>syncPoster(era)))});
+ $$('.era-link').forEach((a,i,all)=>a.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:2))%3;all[next].focus({preventScroll:true});scrollToEra(all[next].closest('.era').dataset.year)}}));
+ const hideCursor=()=>document.body.classList.remove('cursor-ready');document.addEventListener('pointermove',e=>{if(!fine.matches||e.pointerType==='touch'){hideCursor();return}point={x:e.clientX,y:e.clientY};if(!cursorFrame)cursorFrame=requestAnimationFrame(()=>{cursor.style.transform=`translate3d(${point.x-5}px,${point.y-4}px,0)`;document.body.classList.add('cursor-ready');cursorFrame=0})},{passive:true});document.documentElement.addEventListener('pointerleave',hideCursor);window.addEventListener('blur',hideCursor);document.addEventListener('keydown',e=>{if(e.key==='Tab')hideCursor()});fine.addEventListener('change',()=>{hideCursor();syncPosters()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;hideCursor();finishIntro();stopCoverIdle()}else schedule()});
+ window.addEventListener('popstate',syncRoute);window.addEventListener('hashchange',syncRoute);
+ window.KDAReader={get state(){return{year,vertical:vertical.matches,reduced:isReduced(),activeBlock,revealed:readMax.slice(),motion:window.KdaIntro?.state||null,intro:currentIntro?{era:currentIntro.era,member:currentIntro.member,phase:currentIntro.story.dataset.introState}:null,cover:activeCover?{era:activeCover.dataset.storyEra,member:activeCover.dataset.storyMember}:null,continuous:true}},go:key=>navigate(key)};
+ syncMotion();syncRoute();
+})();

@@ -31,6 +31,7 @@
   const text=lines.join(' '),id=Object.keys(headlineArt).find(id=>id.startsWith(era+'-')&&headlineArt[id].text===text);
   return id?artHeading(id,text):`<h2 class="editorial-heading">${escape(text)}</h2>`;
  };
+ const farewellWave=(member,poster=false)=>'assets/character-intros/2026/'+member+'/wave-'+(member==='akali'?'v3':'v2')+(poster?'-poster':'')+'.webp';
  const characterPortrait=(era,member)=>era==='2020'?'assets/intro-v2/'+member+'/poster.png':'assets/character-intros/'+era+'/'+member+'/information.webp';
  const portraitFrame=(era,member,cls)=>`<span class="reading-crop" data-portrait="${era}-${member}">${img(characterPortrait(era,member),people[member]+' · '+(era==='2026'&&member==='evelynn'?'HITMAKER':names[era])+' '+era,cls)}</span>`;
  const songArt={
@@ -210,7 +211,7 @@
   const ending=$('.chapter-strip[data-chapter="2026"]>.bridge-block:last-child');
   if(ending){
    const finale=document.createElement('div');finale.className='character-story story-2026 farewell-story';finale.dataset.storyEra='2026';finale.dataset.storyMember='evelynn';finale.dataset.farewell='true';finale.dataset.introState='waiting';
-   finale.innerHTML=`<section class="block character-cover farewell-cover" id="section-2026-farewell" data-section="farewell" aria-label="Evelynn · màn chào kết"><button class="cover-action" data-enter-character aria-label="Evelynn gọi bốn thành viên chào kết"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img('assets/character-intros/2026/evelynn/poster.webp','Evelynn · màn chào kết','cover-poster')}<img class="cover-idle" alt="" hidden></span></button></section><section class="block character-information farewell-information" id="section-2026-farewell-information" aria-label="Bốn thành viên K/DA chào tạm biệt"><div class="farewell-lineup">${['ahri','akali','kaisa','evelynn'].map(m=>`<figure data-farewell-member="${m}"><div class="farewell-performer"><span class="farewell-crop">${img('assets/character-intros/2026/'+m+'/wave-v2-poster.webp',people[m]+' · K/DA 2026','farewell-poster')}<img class="farewell-idle" alt="" hidden></span></div></figure>`).join('')}</div></section>`;
+   finale.innerHTML=`<section class="block character-cover farewell-cover" id="section-2026-farewell" data-section="farewell" aria-label="Evelynn · màn chào kết"><button class="cover-action" data-enter-character aria-label="Evelynn gọi bốn thành viên chào kết"><span class="cover-aura" aria-hidden="true"></span><span class="cover-portrait">${img('assets/character-intros/2026/evelynn/poster.webp','Evelynn · màn chào kết','cover-poster')}<img class="cover-idle" alt="" hidden></span></button></section><section class="block character-information farewell-information" id="section-2026-farewell-information" aria-label="Bốn thành viên K/DA chào tạm biệt"><div class="farewell-lineup">${['ahri','akali','kaisa','evelynn'].map(m=>`<figure data-farewell-member="${m}"><div class="farewell-performer"><span class="farewell-crop">${img(farewellWave(m,true),people[m]+' · K/DA 2026','farewell-poster')}<img class="farewell-idle" alt="" hidden></span></div></figure>`).join('')}</div></section>`;
    ending.after(finale);
    finale.insertAdjacentHTML('afterend',`<section class="block end-block" id="section-2026-end" aria-label="The End">${artHeading('2026-end','THE END','end-wordmark')}</section>`);
   }
@@ -228,7 +229,7 @@
   const r=info.getBoundingClientRect(),b=reader.getBoundingClientRect(),visible=vertical.matches?Math.abs(r.top-b.top)<b.height*.5:Math.abs(r.left-b.left)<b.width*.5;
   for(const im of info.querySelectorAll('.farewell-idle')){
    if(visible&&!document.hidden&&!isReduced()){
-    if(!im.hasAttribute('src')){im.onload=()=>{im.hidden=false;im.parentElement.classList.add('has-idle')};im.src='assets/character-intros/2026/'+im.closest('[data-farewell-member]').dataset.farewellMember+'/wave-v2.webp'}
+    if(!im.hasAttribute('src')){im.onload=()=>{im.hidden=false;im.parentElement.classList.add('has-idle')};im.src=farewellWave(im.closest('[data-farewell-member]').dataset.farewellMember)}
    }else if(im.hasAttribute('src')){im.onload=null;im.removeAttribute('src');im.hidden=true;im.parentElement.classList.remove('has-idle')}
   }
  }

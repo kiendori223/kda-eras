@@ -126,8 +126,8 @@
   "chapters/2020.js": "6a078c6d0fca353c3b15bc28f7716a79c6d0354341b000620cdc843396c3924f",
   "chapters/2026.js": "d43ef29667a0c22d40e60bc89658e96f570c2560688fc4df1e41359e3118f514",
   "editorial.css": "2744855178042406c43b057096f41d4197ec0f79851e744bd2fa8939189adf53",
-  "editorial.js": "f4ff63b4bc0c10ad2bae113fb178ad440b2d797dc0ca88f8e61113933cf3686e",
-  "index.html": "6db870c985702235bb5eaac46d677c23df0c5d86cd977c3c4cefaa293ef19c74",
+  "editorial.js": "6ff3a4d0d0c9b8ba9ffaf527860cbd1a3d25a30eae28b8a3eab7646f915698c2",
+  "index.html": "3861e8d5a35dcdc5b69c94b4436637aeabadf5b0294671a83ba99ce3a5a7e15e",
   "motion-template.js": "2637e51d88a4028ad0d1eb6c0790017ae26e8ab99fab8419a7479feedeec3f84",
   "motion.css": "3489b2bd4dc3637594bc60deb220379e5dbdf81344915c9686b35e4340a4e732",
   "motion.js": "ac2ae68f635d98e3d37ab47d6a414b3f466568fde7b8eab82026fe2322ace172",
@@ -165,5 +165,7 @@
   "assets/character-intros/2026/kaisa/wave-v2.webp": "cb95967ab341ad8b94d2e6d0972df2b39a310594d1bd9e7acd4e683a90e90f22",
   "assets/character-intros/2026/kaisa/wave-v2-poster.webp": "32ed33e6197a464fbe61851be51408e0bb872efe2ca3a9c66d168285a7358a66",
   "assets/character-intros/2026/evelynn/wave-v2.webp": "0ef226b33a01d5e1a8ede7434fc7e612303226cd9d3fb0dde0e67bb0a5cdede0",
-  "assets/character-intros/2026/evelynn/wave-v2-poster.webp": "95e61500adbfd9f74583898555df9d162d1c86d4db539970d66eb5aa756e5b1f"
+  "assets/character-intros/2026/evelynn/wave-v2-poster.webp": "95e61500adbfd9f74583898555df9d162d1c86d4db539970d66eb5aa756e5b1f",
+  "assets/character-intros/2026/akali/wave-v3.webp": "c8f35211874e5c404c87d8bcf349d13c4e17a8941114f6d2591388e894db247e",
+  "assets/character-intros/2026/akali/wave-v3-poster.webp": "4f1715960f254c1fd3e5fe9bee89055afd49acf9b1437a1292fde591c3f5f55a"
 }

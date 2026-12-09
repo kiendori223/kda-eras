@@ -204,7 +204,7 @@
  function setYear(key){if(year===key)return;year=key;document.body.dataset.era=key;document.title='K/DA — '+names[key];$$('.era-switch [data-route]').forEach(b=>b.setAttribute('aria-current',b.dataset.route===key?'page':'false'))}
  function navigate(key){const hash=key?'#giai-doan-'+key:'#chon-giai-doan';if(location.hash!==hash)history.pushState(null,'',hash);syncRoute()}
  async function syncRoute(){
-  cancelAnimationFrame(pageTween);pageBusy=false;clearPageTimers();
+  cancelAnimationFrame(pageTween);pageBusy=false;
   const key=location.hash.match(/^#giai-doan-(2018|2020|2026)$/)?.[1],token=++routeToken;closeToc();finishIntro();stopCoverIdle();updateReadingIdles(true);activeCover=null;
   if(!key){magazine.hidden=true;selector.hidden=false;document.body.classList.remove('reading');delete document.body.dataset.era;year=null;cancelAnimationFrame(frame);frame=0;lastLink?.focus({preventScroll:true});document.title='K/DA — Ba giai đoạn';return}
   selector.hidden=true;magazine.hidden=false;document.body.classList.add('reading');setYear(key);
@@ -244,7 +244,7 @@
  function schedule(){if(!frame&&!document.hidden&&!magazine.hidden&&articleReady)frame=requestAnimationFrame(updateReading)}
  function updateReading(){
   frame=0;if(magazine.hidden||document.hidden)return;const v=vertical.matches,box=reader.getBoundingClientRect(),extent=v?box.height:box.width,start=v?box.top:box.left;
-  const current=v?reader.scrollTop:reader.scrollLeft,total=v?reader.scrollHeight-reader.clientHeight:reader.scrollWidth-reader.clientWidth,progress=blocks.length>1?pageIndex/(blocks.length-1):0;
+  const current=v?reader.scrollTop:reader.scrollLeft,total=v?reader.scrollHeight-reader.clientHeight:reader.scrollWidth-reader.clientWidth,progress=readingProgress();
   if(Math.abs(current-lastReadPosition)>1){readDirection=current<lastReadPosition?'backward':'forward';reader.dataset.readDirection=readDirection}lastReadPosition=current;
   reveals.forEach((el,i)=>{
    const rect=el.getBoundingClientRect(),near=(v?rect.top:rect.left)-start,far=(v?rect.bottom:rect.right)-start,outside=far<-20||near>extent+20;
@@ -253,16 +253,111 @@
    amount=outside&&!isReduced()?0:Math.max(readMax[i]||0,amount);readMax[i]=amount;
    el.style.setProperty('--reveal',amount.toFixed(4));el.style.setProperty('--reveal-x',((1-amount)*16).toFixed(2)+'px');
   });
-  const progressLine=$('.progress-line');progressLine.style.setProperty('--read-progress',(progress*100).toFixed(3)+'%');progressLine.style.setProperty('--progress-visible',progress>.0005?'1':'0');progressLine.setAttribute('aria-valuenow',Math.round(progress*100));$('#read-percent').textContent=String(pageIndex+1).padStart(2,'0')+' / '+blocks.length;
-  const page=blocks[pageIndex],activeYear=page?.closest('.chapter-strip').dataset.chapter||years[0];setYear(activeYear);
+  const progressLine=$('.progress-line');progressLine.style.setProperty('--read-progress',(progress*100).toFixed(3)+'%');progressLine.style.setProperty('--progress-visible',progress>.0005?'1':'0');progressLine.setAttribute('aria-valuenow',(progress*100).toFixed(2));$('#read-percent').textContent=String(pageIndex+1).padStart(2,'0')+' / '+blocks.length;
+  const page=blocks[pageIndex],activeYear=page?.closest('.chapter-strip').dataset.chapter||years[0];setYear(activeYear);updateProgressMaterial(progress,activeYear);
   $('#section-name').textContent=activeYear+' · '+(page?.dataset.pageTitle||names[activeYear]);activeBlock=pageIndex;
   const end=$('#section-2026-end')?.getBoundingClientRect();
   document.body.classList.toggle('at-the-end',!!end&&Math.abs((v?end.top:end.left)-start)<extent*.08);
   updateIntros();
  }
- // A page is a complete reading surface. Wheel inertia can never skip it.
- let pageIndex=0,pageBusy=false,pageReadyAt=0,pageTimers=[],pageEpoch=0,pageTween=0;
- let wheelAt=0,wheelTotal=0,wheelUsed=false,wheelReading=false,wheelDirection=0;
+ // Each era has a different moving material, not a tint of the same animation.
+ const progressSurface=$('.progress-line'),progressCanvas=document.createElement('canvas');
+ const progressInk=progressCanvas.getContext('2d');
+ let progressWidth=0,progressValue=0,progressEra='2018',progressFrame=0,progressPaintAt=0;
+ const progressHeight=32;
+ progressCanvas.className='progress-material';progressCanvas.setAttribute('aria-hidden','true');
+ if(progressInk){progressSurface.append(progressCanvas);progressSurface.classList.add('has-material')}
+ function sizeProgress(){
+  const width=Math.round(progressSurface.clientWidth),dpr=Math.min(devicePixelRatio||1,2);
+  if(width===progressWidth&&progressCanvas.width===Math.round(width*dpr))return;
+  progressWidth=width;progressCanvas.width=Math.round(width*dpr);progressCanvas.height=progressHeight*dpr;
+  progressInk?.setTransform(dpr,0,0,dpr,0,0);
+ }
+ function progressPath(points,color,width=1,glow=0){
+  const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.shadowColor=color;c.shadowBlur=glow;c.stroke();c.shadowBlur=0;
+ }
+ function progressPolygon(points,fill){
+  const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();
+ }
+ function drawNeon(end,t){
+  const c=progressInk,y=21;
+  // An electrical pulse jumps across angular twin rails and branches at the live tip.
+  progressPath([[0,y-2],[end,y-2]],'#9461d0',2,5);
+  progressPath([[0,y+2],[end,y+2]],'#d2a44f',1.5,3);
+  const pulse=(t*.23)%1,head=Math.max(0,end-3);
+  for(let i=10;i<end;i+=33){
+   const k=Math.min(i+12,end);progressPath([[i,y+2],[i+5,y-3],[k,y-3]],'#efcf82',1);
+  }
+  const start=Math.max(0,head-90),points=[[start,y]];
+  for(let x=start+6;x<head;x+=7){const noise=Math.sin(x*1.71+Math.floor(t*16)*2.17);points.push([x,y+noise*4])}
+  points.push([head,y]);progressPath(points,'#c390ff',2.2,7);progressPath(points,'#fff5cb',.8);
+  if(end>30){const x=end*pulse;progressPath([[Math.max(0,x-16),y+2],[x,y-3],[Math.min(end,x+12),y-3]],'#fff4c4',1.4,5)}
+  for(let i=0;i<3;i++){
+   const phase=(t*1.8+i*.31)%1,dx=phase*(9+i*4),dy=phase*(8+i*3);
+   c.globalAlpha=1-phase;progressPath([[head-dx,y-dy],[head-dx-3,y-dy-3]],i%2?'#d2a0ff':'#fff1b0',.8);
+  }c.globalAlpha=1;
+  progressPolygon([[head-5,y],[head,y-6],[head+3,y],[head,y+4]],'#fff0b8');
+ }
+ function drawPrism(end,t){
+  const c=progressInk,y=20;
+  // A solid cut-glass ribbon: separate triangular faces catch a travelling light.
+  c.save();c.beginPath();c.rect(0,0,end,32);c.clip();
+  const base=c.createLinearGradient(0,y-5,0,y+5);base.addColorStop(0,'#efffff');base.addColorStop(.35,'#9bc8e6');base.addColorStop(.55,'#536eac');base.addColorStop(1,'#d3e6ff');
+  c.fillStyle=base;c.fillRect(0,y-4,end,8);
+  for(let x=0;x<end;x+=24){
+   const shine=.5+.5*Math.sin(x*.03-t*1.4);
+   progressPolygon([[x,y+4],[x+13,y-4],[x+24,y+4]],`rgba(235,254,255,${.2+shine*.5})`);
+   progressPolygon([[x,y-4],[x+13,y-4],[x,y+4]],'#7287c6');
+   progressPath([[x,y+4],[x+13,y-4],[x+24,y+4]],'#d0f7ff',.6);
+  }
+  const light=(t*.13%1)*(end+100)-50,band=c.createLinearGradient(light-30,0,light+30,0);
+  band.addColorStop(0,'#ffffff00');band.addColorStop(.5,'#ffffffc9');band.addColorStop(1,'#ffffff00');c.fillStyle=band;c.fillRect(light-30,y-4,60,8);
+  c.restore();
+  progressPath([[0,y-4],[end,y-4]],'#d2edff',.7);progressPath([[0,y+4],[end,y+4]],'#5e83b8',.7);
+  const x=Math.max(0,end-2);
+  progressPolygon([[x-7,y],[x,y-10],[x+7,y],[x,y+9]],'#dff7ff');
+  progressPolygon([[x,y-10],[x+7,y],[x,y+9]],'#95a7d8');
+  progressPolygon([[x-7,y],[x,y],[x,y+9]],'#546fae');
+  progressPath([[x,y-9],[x,y+8]],'#ffffff',.7);
+  const glint=.45+.55*Math.pow(Math.max(0,Math.sin(t*1.3)),8);c.globalAlpha=glint;
+  progressPath([[x-10,y-3],[x+10,y-3]],'#f1fdff',.8,3);progressPath([[x,y-14],[x,y+4]],'#f1fdff',.8,3);c.globalAlpha=1;
+ }
+ function drawEmbers(end,t){
+  const c=progressInk,y=25;
+  // Fire has a broad hot bed, curved tongues rising from it, and buoyant embers.
+  const bed=c.createLinearGradient(0,y-8,0,y+4);bed.addColorStop(0,'#e62a6400');bed.addColorStop(.65,'#bc174f');bed.addColorStop(.8,'#ffb198');bed.addColorStop(1,'#4b122f');
+  c.fillStyle=bed;c.fillRect(0,y-8,end,12);
+  for(let x=3;x<end;x+=9){
+   const wave=.5+.5*Math.sin(t*3.2-x*.19),near=Math.max(0,1-(end-x)/85),h=3+wave*6+near*9,lean=Math.sin(t*2.3+x*.25)*3;
+   c.beginPath();c.moveTo(x-4,y);c.bezierCurveTo(x-2,y-h*.45,x+lean+4,y-h*.6,x+lean,y-h);c.bezierCurveTo(x+lean,y-h*.5,x+6,y-h*.3,x+4,y);c.closePath();
+   const flame=c.createLinearGradient(0,y-h,0,y);flame.addColorStop(0,'#ed3d7900');flame.addColorStop(.4,'#ff3b77b3');flame.addColorStop(.85,'#ffa39d');flame.addColorStop(1,'#ffe4be');c.fillStyle=flame;c.fill();
+  }
+  progressPath([[0,y],[end,y]],'#ffd0b4',1.5,4);
+  for(let i=0;i<13;i++){
+   const phase=(t*(.36+(i%3)*.09)+i*.618)%1,origin=end-((i*29)%Math.min(end,120)),x=origin+Math.sin(phase*4+i)*phase*8,py=y-phase*23;
+   if(x<0)continue;c.globalAlpha=(1-phase)*.9;c.fillStyle=i%2?'#ffdcac':'#ff7a98';c.fillRect(x,py,i%3?1:1.5,2.5-phase*1.5);
+  }c.globalAlpha=1;
+ }
+ function paintProgress(now){
+  progressFrame=0;if(!progressInk||magazine.hidden||document.hidden||document.body.classList.contains('at-the-end'))return;
+  if(now-progressPaintAt>=32||isReduced()){
+   progressPaintAt=now;sizeProgress();progressInk.clearRect(0,0,progressWidth,progressHeight);
+   progressPath([[0,progressEra==='2026'?25:20],[progressWidth,progressEra==='2026'?25:20]],progressEra==='2020'?'#596a8059':'#b2a2b433',1);
+   const end=progressWidth*progressValue,t=isReduced()?0:now/1000;
+   if(end>.5){if(progressEra==='2018')drawNeon(end,t);else if(progressEra==='2020')drawPrism(end,t);else drawEmbers(end,t)}
+  }
+  if(!isReduced())progressFrame=requestAnimationFrame(paintProgress);
+ }
+ function updateProgressMaterial(value,era){
+  progressValue=value;progressEra=era;progressSurface.dataset.readProgress=value.toFixed(6);
+  progressCanvas.dataset.effect=({2018:'electric-neon',2020:'faceted-glass',2026:'rising-flames'})[era];
+  if(!progressFrame&&progressInk)progressFrame=requestAnimationFrame(paintProgress);
+ }
+
+ // Reading advances only in response to input. Each gesture owns one passage.
+ const pageReads=new WeakMap();
+ let pageIndex=0,pageBusy=false,pageTween=0,wheelAt=0,wheelDirection=0,wheelGesture={};
  function setupPages(){
   blocks.forEach((block,i)=>{
    block.classList.add('reader-page');block.dataset.pageIndex=i;
@@ -270,32 +365,33 @@
    block.dataset.pageTitle=block.getAttribute('aria-label')||heading?.getAttribute('aria-label')||heading?.textContent.trim()||'K/DA';
    if(block.classList.contains('character-information')&&block.dataset.member)block.dataset.pageTitle=people[block.dataset.member]+' · hồ sơ';
    if(block.classList.contains('character-cover'))block.dataset.pageTitle=block.closest('.character-story').dataset.farewell?'Lời chào kết':people[block.closest('.character-story').dataset.storyMember];
-   const candidates=[...block.querySelectorAll('.spread-paragraphs>p,.spread-copy>.deck,.profile-copy>p,.member-caption>p,.song-details>p,.feature-copy>.deck,.dossier-intro>p,.dossier-list>li,.reading-facts>div,.voice-pair,.compare-note')];
-   candidates.forEach(el=>el.classList.add('page-step'));
+   const steps=[...block.querySelectorAll('.spread-paragraphs>p,.spread-copy>.deck,.profile-copy>p,.member-caption>p,.song-details>p,.feature-copy>.deck,.dossier-intro>p,.dossier-list>li,.reading-facts>div,.voice-pair,.compare-note')];
+   steps.forEach(el=>el.classList.add('page-step'));
+   pageReads.set(block,{steps,cursor:0});paintRead(block);
    block.addEventListener('scroll',()=>{if(i===pageIndex)schedule()},{passive:true});
   });
   reader.classList.add('paged-reader');
  }
- function clearPageTimers(){pageTimers.forEach(clearTimeout);pageTimers=[];pageEpoch++}
- function showPageContent(){
-  clearPageTimers();const page=blocks[pageIndex];if(!page)return;
-  page.querySelectorAll('.page-step').forEach(el=>el.classList.add('step-shown'));
-  page.classList.add('page-ready');pageReadyAt=performance.now()+(isReduced()?0:350);
+ function paintRead(page){
+  const state=pageReads.get(page);if(!state)return;
+  state.steps.forEach((el,i)=>{
+   const value=Math.max(0,Math.min(1,state.cursor-i));
+   el.style.setProperty('--step-reveal',value.toFixed(4));el.dataset.readAmount=value.toFixed(4);
+   el.classList.toggle('step-shown',value>=1);el.inert=value===0;
+   el.setAttribute('aria-hidden',String(value===0));
+  });
+  page.dataset.readCursor=state.cursor.toFixed(4);page.dataset.readSteps=state.steps.length;
+  page.classList.toggle('page-ready',state.cursor>=state.steps.length);
+  schedule();
  }
  function beginPage(index,direction='forward',reset=false){
-  clearPageTimers();pageIndex=Math.max(0,Math.min(blocks.length-1,index));activeBlock=pageIndex;
+  pageIndex=Math.max(0,Math.min(blocks.length-1,index));activeBlock=pageIndex;
   readDirection=direction;reader.dataset.readDirection=direction;
-  blocks.forEach((b,i)=>{b.inert=i!==pageIndex;b.classList.toggle('page-active',i===pageIndex);if(i!==pageIndex)b.classList.remove('page-ready')});
-  const page=blocks[pageIndex],steps=[...page.querySelectorAll('.page-step')],epoch=pageEpoch;
+  blocks.forEach((b,i)=>{b.inert=i!==pageIndex;b.classList.toggle('page-active',i===pageIndex)});
+  const page=blocks[pageIndex],state=pageReads.get(page);
   page.dataset.entryDirection=direction;
-  if(reset)page.scrollTop=0;
-  steps.forEach(el=>el.classList.remove('step-shown'));
-  const order=direction==='backward'?[...steps].reverse():steps;
-  const duration=isReduced()?0:Math.min(900,order.length*130)+500;
-  pageReadyAt=performance.now()+duration;
-  order.forEach((el,i)=>pageTimers.push(setTimeout(()=>{if(pageEpoch===epoch)el.classList.add('step-shown')},isReduced()?0:200+Math.min(i,6)*130)));
-  pageTimers.push(setTimeout(()=>{if(pageEpoch===epoch)page.classList.add('page-ready')},duration));
-  page.dataset.visited='true';setYear(page.closest('.chapter-strip').dataset.chapter);
+  if(reset){page.scrollTop=0;state.cursor=0}
+  paintRead(page);page.dataset.visited='true';setYear(page.closest('.chapter-strip').dataset.chapter);
   $('#app-status').textContent=`Trang ${pageIndex+1}/${blocks.length}: ${page.dataset.pageTitle}`;
   schedule();
  }
@@ -324,39 +420,68 @@
  function pageCanScroll(direction){const p=blocks[pageIndex];return p&&(direction>0?p.scrollTop+p.clientHeight<p.scrollHeight-3:p.scrollTop>3)}
  function requestPage(direction){
   if(pageBusy||currentIntro)return;
-  const page=blocks[pageIndex];if(!page)return;
+  const page=blocks[pageIndex],state=pageReads.get(page);if(!page)return;
+  if(direction>0&&state.cursor<state.steps.length)return;
   if(direction<0&&page.classList.contains('character-information')){returnToCover(page.closest('.character-story'));return}
   if(direction>0&&page.classList.contains('character-cover')){startIntro(page.closest('.character-story'));return}
-  if(direction>0&&performance.now()<pageReadyAt){showPageContent();return}
   movePage(pageIndex+direction,direction>0?'forward':'backward');
+ }
+ function readInput(direction,amount,gesture){
+  if(gesture.used||pageBusy||currentIntro)return;
+  const page=blocks[pageIndex],state=pageReads.get(page);if(!state)return;
+  const index=direction>0?Math.floor(state.cursor):Math.ceil(state.cursor)-1,step=state.steps[index],box=page.getBoundingClientRect();
+  const r=step?.getBoundingClientRect();
+  // Bring the next passage into view before revealing it; never scroll through hidden copy.
+  const approach=step&&(direction>0?r.top>box.top+page.clientHeight*.62:r.bottom<box.top+page.clientHeight*.38);
+  if(!gesture.kind)gesture.kind=approach&&pageCanScroll(direction)?'approach':step?'reveal':pageCanScroll(direction)?'scroll':'page';
+  const distance=Math.min(Math.abs(amount),160);
+  if(gesture.kind==='approach'||gesture.kind==='scroll'){
+   let delta=distance;
+   if(gesture.kind==='approach'&&step){delta=Math.min(delta,Math.max(0,direction>0?r.top-box.top-page.clientHeight*.55:box.top+page.clientHeight*.45-r.bottom))}
+   page.scrollTop+=direction*delta;
+   const rr=step?.getBoundingClientRect();
+   if(!pageCanScroll(direction)||gesture.kind==='approach'&&rr&&(direction>0?rr.top<=box.top+page.clientHeight*.62:rr.bottom>=box.top+page.clientHeight*.38))gesture.used=true;
+   schedule();return;
+  }
+  if(gesture.kind==='reveal'&&step){
+   const cost=Math.max(150,Math.min(380,step.offsetHeight*1.35+90));
+   const limit=direction>0?index+1:index;
+   state.cursor=direction>0?Math.min(limit,state.cursor+distance/cost):Math.max(limit,state.cursor-distance/cost);
+   if(Math.abs(state.cursor-limit)<.0001){state.cursor=limit;gesture.used=true}
+   paintRead(page);return;
+  }
+  gesture.total=(gesture.total||0)+distance;
+  if(gesture.total>=48){gesture.used=true;requestPage(direction)}
+ }
+ function readingProgress(){
+  const page=blocks[pageIndex],state=pageReads.get(page);if(!page||!state)return 0;
+  const range=page.scrollHeight-page.clientHeight,position=range>3?page.scrollTop/range:1;
+  const fraction=state.steps.length?state.cursor/state.steps.length*(.8+.2*position):0;
+  return Math.max(0,Math.min(1,(pageIndex+fraction)/Math.max(1,blocks.length-1)));
  }
  reader.addEventListener('scroll',schedule,{passive:true});
  reader.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.target.closest('dialog,select,input,textarea'))return;
   e.preventDefault();const now=performance.now(),raw=Math.abs(e.deltaY)>=Math.abs(e.deltaX)?e.deltaY:e.deltaX,amount=raw*(e.deltaMode===1?24:e.deltaMode===2?reader.clientHeight:1),direction=Math.sign(amount);
   if(!direction)return;
-  if(now-wheelAt>180||direction!==wheelDirection){wheelTotal=0;wheelUsed=false;wheelReading=false}
+  if(now-wheelAt>180||direction!==wheelDirection)wheelGesture={};
   wheelAt=now;wheelDirection=direction;
-  if(currentIntro||pageBusy){wheelUsed=true;return}
-  if(wheelUsed)return;
-  if(pageCanScroll(direction)){blocks[pageIndex].scrollTop+=amount;wheelReading=true;schedule();return}
-  if(wheelReading)return;
-  wheelTotal+=Math.abs(amount);
-  if(wheelTotal>=42){wheelUsed=true;requestPage(direction)}
+  if(currentIntro||pageBusy){wheelGesture.used=true;return}
+  readInput(direction,amount,wheelGesture);
  },{passive:false});
  reader.addEventListener('touchstart',e=>{
   const t=e.touches.length===1?e.touches[0]:null;
-  touchOrigin=t?{x:t.clientX,y:t.clientY,used:false,reading:false}:null;
+  touchOrigin=t?{x:t.clientX,y:t.clientY,gesture:{},direction:0}:null;
  },{passive:true});
  reader.addEventListener('touchmove',e=>{
   if(!touchOrigin||e.touches.length!==1)return;
-  const t=e.touches[0],dx=touchOrigin.x-t.clientX,dy=touchOrigin.y-t.clientY,delta=vertical.matches?dy:Math.abs(dx)>Math.abs(dy)?dx:dy,direction=Math.sign(delta);
-  if(currentIntro||pageBusy||touchOrigin.used){e.preventDefault();return}
-  if(Math.abs(delta)<12)return;
-  if(pageCanScroll(direction)){touchOrigin.reading=true;return}
-  e.preventDefault();
-  if(touchOrigin.reading)return;
-  if(Math.abs(delta)>48){touchOrigin.used=true;requestPage(direction)}
+  e.preventDefault();const t=e.touches[0],dx=touchOrigin.x-t.clientX,dy=touchOrigin.y-t.clientY,delta=vertical.matches?dy:Math.abs(dx)>Math.abs(dy)?dx:dy,direction=Math.sign(delta);
+  touchOrigin.x=t.clientX;touchOrigin.y=t.clientY;
+  if(!direction)return;
+  if(touchOrigin.direction&&direction!==touchOrigin.direction)touchOrigin.gesture={};
+  touchOrigin.direction=direction;
+  if(currentIntro||pageBusy){touchOrigin.gesture.used=true;return}
+  readInput(direction,delta*1.5,touchOrigin.gesture);
  },{passive:false});
  reader.addEventListener('touchend',()=>{touchOrigin=null},{passive:true});
  reader.addEventListener('keydown',e=>{
@@ -366,8 +491,8 @@
   if(!forward.includes(e.key)&&!back.includes(e.key))return;
   e.preventDefault();if(currentIntro||pageBusy)return;
   const direction=back.includes(e.key)||e.key===' '&&e.shiftKey?-1:1;
-  if(pageCanScroll(direction)){blocks[pageIndex].scrollTop+=direction*(e.key.startsWith('Arrow')?120:reader.clientHeight*.7);schedule();return}
-  if(!e.repeat)requestPage(direction);
+  if(e.repeat)return;
+  readInput(direction,e.key.startsWith('Arrow')?90:160,{});
  });
  window.addEventListener('resize',()=>{
   if(!articleReady||magazine.hidden)return;finishIntro();cancelAnimationFrame(pageTween);pageBusy=false;
@@ -457,7 +582,7 @@
   window.KDA_MOTION_COVER=null;window.KDA_MOTION_FINISH=null;window.KdaIntro?.skip();host.hidden=true;host.classList.remove('has-revealed');host.querySelectorAll('img').forEach(im=>im.removeAttribute('src'));document.body.append(host);
   openStory(intro.story);sceneRoot.hidden=true;sceneCanvas.replaceChildren();delete sceneRoot.dataset.direction;reader.classList.remove('scene-locked');intro.story.classList.remove('is-introducing');
   if(intro.direction==='backward'){activeCover=intro.story;coverEntered=performance.now()}
-  beginPage(pageIndex,intro.direction||'forward');reader.focus({preventScroll:true});schedule();
+  beginPage(pageIndex,intro.direction||'forward',intro.direction!=='backward');reader.focus({preventScroll:true});schedule();
  }
  function returnFromInformation(){
   if(currentIntro)return false;

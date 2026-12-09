@@ -548,10 +548,10 @@ body[data-era="2026"] .progress-sparks{display:block}
 #reader.paged-reader{overflow:hidden!important;scroll-behavior:auto}
 .paged-reader .reader-page{width:100vw!important;max-width:none!important;min-width:0!important;flex:0 0 100vw!important;height:var(--page-height)!important;min-height:var(--page-height)!important;max-height:var(--page-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--accent) transparent;scroll-padding-block:30px;border-inline-end:1px solid var(--rule);align-content:safe center}
 .paged-reader .reader-page:not(.page-active){pointer-events:none}
-.paged-reader .reader-page .page-step{opacity:0!important;translate:0 24px;animation:none!important;transform:none!important;transition:opacity .65s ease,translate .8s cubic-bezier(.16,1,.3,1)!important}
-.paged-reader .reader-page[data-entry-direction="backward"] .page-step{translate:0 -24px}
-.paged-reader .reader-page .page-step.step-shown{opacity:1!important;translate:0 0}
-.scene-return .page-step{opacity:1!important;translate:none!important;animation:none!important}
+/* A passage follows the hand: no timer or transition can finish it after input stops. */
+#reader.paged-reader,#reader.paged-reader .reader-page{touch-action:pinch-zoom}
+#reader .reader-page .page-step{--step-reveal:0;opacity:clamp(0,calc(var(--step-reveal)*2),1)!important;clip-path:inset(0 0 calc((1 - var(--step-reveal))*100%) 0);translate:0 calc((1 - var(--step-reveal))*18px);animation:none!important;transform:none!important;transition:none!important}
+.scene-return .page-step{opacity:1!important;clip-path:none!important;translate:none!important;animation:none!important}
 .reading-footer #section-name{flex:0 1 auto;width:auto;max-width:43%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reading-footer #read-percent{width:68px;flex:none;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .reading-facts{margin:24px 0 0;padding:0;border-top:1px solid var(--rule);font-size:14px;line-height:1.5}
@@ -618,3 +618,9 @@ body[data-era="2026"] .progress-sparks{display:block}
 .chapter-strip .music-single .track-credit{max-width:none}
 #reader .era-feature:after{right:0}
 #reader .music-single .song-poster{max-width:100%}
+
+/* Canvas surfaces use different geometry, light and movement for each era. */
+.progress-line.has-material{height:32px;min-width:56px}
+.progress-line.has-material::before,.progress-line.has-material::after,.progress-line.has-material>.progress-fill,.progress-line.has-material>.progress-tip,.progress-line.has-material>.progress-sparks{display:none}
+.progress-material{display:block;position:absolute;inset:0;width:100%;height:32px;pointer-events:none}
+@media(max-width:760px),(max-height:570px){.reading-footer #section-name{max-width:43%}}

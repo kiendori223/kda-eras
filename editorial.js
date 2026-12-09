@@ -84,11 +84,27 @@
  function songHeading(title){
   const art=songArt[title];if(!art)return `<h3 class="reveal event-wordmark">${escape(title)}</h3>`;
   const [name,w,h]=art;
-  return `<h3 class="song-title song-${name} reveal" aria-label="${escape(title)}"><span class="song-art-window" aria-hidden="true" style="aspect-ratio:${w}/${h}"><img class="song-art" width="${w}" height="${h}" data-src="assets/song-type/${name}-transparent.png" alt="" decoding="async"></span></h3>`;
+  return `<h3 class="song-title song-${name} reveal" aria-label="${escape(title)}"><span class="song-art-window" aria-hidden="true" style="aspect-ratio:${w}/${h};--song-ratio:${w/h}"><img class="song-art" width="${w}" height="${h}" data-src="assets/song-type/${name}-transparent.png" alt="" decoding="async"></span></h3>`;
  }
  const heroWordmark=(era,title)=>era==='2018'
   ? `<h1 class="era-wordmark wordmark-2018 art-heading" aria-label="${escape(title)}"><span class="sr-only">${escape(title)}</span><img class="headline-art" data-src="assets/song-type/popstars-transparent.png" width="1600" height="218" alt="" decoding="async"></h1>`
   : artHeading(era+'-hero',title,'era-wordmark wordmark-'+era,'h1');
+
+ // Artwork, emblems and stage framing carry the identity of each era.
+ // These plates are decorative: the original titles and reading order remain semantic.
+ const featureArt={
+  2018:{default:'assets/editorial/2018-group.webp',voices:'assets/kda/2018/popstars-concept-lineup.jpg',identity:'assets/editorial/2018-akali-scene.webp'},
+  2020:{default:'assets/editorial/2020-group.webp',members:'assets/kda/2020/the-baddest-four-posters.webp',seraphine:'assets/editorial/2020-seraphine.jpg',ep:'assets/kda/2020/the-baddest-four-posters.webp'},
+  2026:{default:'assets/editorial/2026-group.webp',identity:'assets/kda/2026/firestarter-keyart-preview.webp',music:'assets/kda/2026/firestarter-keyart-preview.webp'}
+ };
+ const crestLine=era=>`<div class="feature-crests" aria-hidden="true">${['ahri','akali','evelynn','kaisa'].map(m=>emblem(era,m)).join('')}</div>`;
+ function featurePanel(b,attr,era){
+  const source=featureArt[era][b.id]||featureArt[era].default,wordmark=songArt[names[era]]?.[0];
+  return `<section ${attr.replace('-block"','-block era-feature"')}><div class="feature-art" aria-hidden="true">${img(source,'','feature-image')}<span class="feature-edge"></span><span class="feature-brand">${wordmark?img('assets/song-type/'+wordmark+'-transparent.png','','feature-logo'):img(headlineArt['2020-hero'].file,'','feature-logo')}</span>${crestLine(era)}</div><div class="feature-copy"><span class="feature-edition" aria-hidden="true">K/DA <span>${era}</span></span>${sectionHeading(b.lines,era)}<p class="deck reveal">${escape(b.deck||b.text)}</p><span class="feature-cut" aria-hidden="true"></span></div></section>`;
+ }
+ const stageMark=(era,member)=>`<span class="stage-mark" aria-hidden="true">${emblem(era,member)}</span><span class="stage-floor" aria-hidden="true"></span>`;
+ const trackMembers={'POP/STARS':'akali','Worlds 2018':'ahri','THE BADDEST':'akali','MORE':'ahri','VILLAIN':'evelynn','DRUM GO DUM':'kaisa','I’LL SHOW YOU':'ahri','FIRESTARTER':'akali','WATCH ME':'evelynn','GIRLS':'kaisa'};
+ function trackScene(b,era){const member=trackMembers[b.title]||'ahri';return `<div class="track-scene" aria-hidden="true">${img('assets/editorial/'+era+'-'+member+'.webp','','track-scene-image')}<span class="track-crest">${emblem(era,member)}</span></div>`}
 
  let activeCover=null,coverEntered=0,sceneRoot=null,sceneCanvas=null,touchOrigin=null;
  const tabs=(action)=>`<div class="member-tabs" aria-label="Chọn nhân vật">${Object.entries(people).map(([key,name])=>`<button data-${action}="${key}" aria-pressed="${key==='ahri'}">${name}</button>`).join('')}</div>`;
@@ -97,17 +113,17 @@
  function renderBlock(b,index,key){
   const attr=`class="block ${b.type}-block" data-block="${index}" ${b.id?`id="section-${key}-${b.id}" data-section="${b.id}"`:''}`;
   if(b.type==='hero')return `<figure ${attr}>${img(b.image,b.alt)}<div class="hero-type">${heroWordmark(key,b.title)}</div><figcaption>${escape(b.caption)}</figcaption></figure>`;
-  if(b.type==='title')return `<section ${attr}>${sectionHeading(b.lines,key)}<p class="deck reveal">${escape(b.deck)}</p></section>`;
+  if(b.type==='title')return featurePanel(b,attr,key);
   if(b.type==='prose')return `<section ${attr}><h3 class="reveal">${escape(b.heading)}</h3>${b.paragraphs.map(p).join('')}${b.note?`<div class="editor-note reveal">${escape(b.note)}</div>`:''}</section>`;
   if(b.type==='figure')return `<figure ${attr.replace('figure-block',`image-block ${b.shape||''} ${b.contain?'contain':''}`)}>${img(b.src||b.image,b.alt)}<figcaption>${escape(b.caption)}</figcaption></figure>`;
   if(b.type==='quote')return `<aside ${attr}><p class="reveal">${escape(b.text)}</p><small class="reveal">${escape(b.credit)}</small></aside>`;
   if(b.type==='voices')return `<section ${attr} aria-label="Giọng hát trong POP/STARS">${b.items.map(v=>`<div class="voice"><small class="reveal">${v[0]}</small><h3 class="reveal">${v[1]}</h3>${p(v[2])}</div>`).join('')}</section>`;
-  if(b.type==='member')return `<section ${attr} data-member="${b.member}" data-identity-member="${b.member}" data-identity-era="${key}"><figure class="character-stage">${portraitFrame(key,b.member,'character-still')}</figure><div class="member-caption">${identityHeading(key,b.member,b.name)}${p(b.summary)}</div></section>`;
-  if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy">${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
+  if(b.type==='member')return `<section ${attr} data-member="${b.member}" data-identity-member="${b.member}" data-identity-era="${key}"><figure class="character-stage">${stageMark(key,b.member)}${portraitFrame(key,b.member,'character-still')}</figure><div class="member-caption">${identityHeading(key,b.member,b.name)}${p(b.summary)}</div></section>`;
+  if(b.type==='profile')return `<section ${attr} data-identity-member="${b.member}" data-identity-era="${key}"><figure class="profile-portrait">${stageMark(key,b.member)}${portraitFrame(key,b.member,'profile-art')}</figure><div class="profile-copy">${identityHeading(key,b.member,people[b.member].toUpperCase())}${b.paragraphs.map(p).join('')}</div></section>`;
   if(b.type==='quiz')return `<section ${attr}><div class="quiz-visual">${img('2018-ahri.webp','Bóng nhân vật K/DA cần nhận diện','quiz-image')}</div><div class="quiz-copy"><p class="kicker reveal">NHẬN DIỆN / POP/STARS</p><h2 class="reveal">BẠN NHẬN<br>RA AI?</h2>${p('Nhìn đường viền của dáng người, rồi chọn tên thành viên.')}<div class="choice-row">${Object.entries(people).map(([k,n])=>`<button data-guess="${k}">${n}</button>`).join('')}</div><p class="quiz-result" role="status" aria-live="polite">Một dáng hình, một cá tính.</p><button class="text-button" data-next-quiz>Dáng hình tiếp theo</button></div></section>`;
   if(b.type==='comparison')return `<section ${attr}>${artHeading('2026-compare','BA GIAI ĐOẠN.','comparison-heading')}${tabs('compare')}<div class="compare-grid">${years.map(y=>`<figure><div class="compare-figure">${portraitFrame(y,'ahri','compare-portrait')}</div><figcaption>${emblem(y,'ahri')}<span><strong>${y}</strong>${names[y]}</span></figcaption></figure>`).join('')}</div><p class="compare-note" aria-live="polite"></p></section>`;
-  if(b.type==='track')return `<section ${attr}><div class="track-content">${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</div></section>`;
-  if(b.type==='bridge')return `<section ${attr}>${sectionHeading(b.lines,key)}${p(b.text)}</section>`;
+  if(b.type==='track')return `<section ${attr}><div class="track-content">${trackScene(b,key)}${songHeading(b.title)}<p class="track-credit reveal">${escape(b.credit)}</p>${p(b.description)}</div></section>`;
+  if(b.type==='bridge')return featurePanel(b,attr,key);
   return '';
  }
  async function loadArticle(){
@@ -142,7 +158,7 @@
   contentObserver=new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('is-reading');contentObserver.unobserve(entry.target)}
   },{root:reader,threshold:.22,rootMargin:vertical.matches?'0px 0px -6% 0px':'0px -7% 0px 0px'});
-  $$('#track .prose-block,#track .track-content,#track .title-block,#track .bridge-block,#track .voice').forEach(group=>{
+  $$('#track .prose-block,#track .track-content,#track .feature-copy,#track .voice').forEach(group=>{
    group.classList.add('reading-content');
    [...group.children].filter(el=>el.matches('p,.editor-note,small,h3:not(.song-title)')).forEach((el,i)=>{
     el.classList.add('content-rise');el.style.setProperty('--read-delay',Math.min(i,3)*180+'ms');

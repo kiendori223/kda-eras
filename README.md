@@ -26,3 +26,5 @@ Không cấp lại quyền sử dụng các tài sản bên thứ ba trong kho n
 Các thư mục assets/ và chapters/ được lưu nguyên vẹn trong assets-part-*.zip để tải qua giao diện GitHub. Workflow giải nén vào _site cùng mã HTML/CSS/JS rồi xuất bản lên GitHub Pages. Các ZIP không làm đổi nội dung, chất lượng ảnh hay animation. Khi sửa tài sản, cập nhật gói tương ứng; không xuất bản thư mục làm việc hoặc file bí mật.
 
 Typography 2026-12-02: Be Vietnam Pro (300, 400) and Chakra Petch (600), SIL Open Font License, Google Fonts official repository. Local font files and licenses: assets/fonts/. These editorial heading treatments are original to this project, not official K/DA wordmarks.
+
+Reading typography 2026-12-09: Barlow Regular/Medium and Barlow Semi Condensed Medium, Jeremy Tribby, SIL Open Font License. Downloaded from the official Google Fonts repository (ofl/barlow and ofl/barlowsemicondensed). Files and license are included in assets/fonts/.

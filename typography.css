@@ -622,11 +622,36 @@ body[data-era="2026"] .progress-sparks{display:block}
 /* A single edge-to-edge strip; no footer labels or reserved caption band. */
 #reader{bottom:5px;--page-height:calc(100svh - 69px)}
 .character-scene-layer{bottom:5px}
-.reading-footer{height:18px;padding:0;gap:0;border:0;background:transparent;pointer-events:none;z-index:56}
-.reading-footer .progress-line{width:100%;min-width:0;margin:0;height:18px;flex:1}
-.reading-footer .progress-line::before{top:14px;height:1px}
-.reading-footer .progress-line>.progress-fill{top:13px;height:3px;box-shadow:none}
+.reading-footer{height:64px;padding:0;gap:0;border:0;background:transparent;pointer-events:none;z-index:56}
+.reading-footer .progress-line{width:100%;min-width:0;margin:0;height:100%;flex:1}
+.reading-footer .progress-line::before{top:auto;bottom:3px;height:1px}
+.reading-footer .progress-line>.progress-fill{top:auto;bottom:2px;height:3px;box-shadow:none}
 .reading-footer .progress-line>.progress-fill::before,.reading-footer .progress-line>.progress-fill::after,.reading-footer .progress-line::after,.reading-footer .progress-tip,.reading-footer .progress-sparks{display:none}
 .progress-line.has-material::before,.progress-line.has-material>.progress-fill{display:none}
-.progress-material{display:block;position:absolute;inset:0;width:100%;height:18px;pointer-events:none}
+.progress-material{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(max-width:760px),(max-height:570px){#reader{--page-height:calc(100svh - 67px)}}
+
+@media(max-width:760px),(max-height:570px){.reading-footer{height:48px}}
+
+/* Related artwork sits beneath the reading layout, with a quiet surface under the copy. */
+#reader .reader-page.art-backed,.scene-return>.art-backed{
+ --art-shade:9 8 17;
+ --art-wash:linear-gradient(105deg,rgb(var(--art-shade)/.94) 0%,rgb(var(--art-shade)/.87) 40%,rgb(var(--art-shade)/.67) 72%,rgb(var(--art-shade)/.83) 100%);
+ background-color:rgb(var(--art-shade));background-image:var(--art-wash),var(--page-art);background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#reader .art-backed[data-backdrop-era="2020"],.scene-return>.art-backed[data-backdrop-era="2020"]{--art-shade:13 25 45}
+#reader .art-backed[data-backdrop-era="2026"],.scene-return>.art-backed[data-backdrop-era="2026"]{--art-shade:24 8 17}
+#reader .art-backed:is(.character-information,.dossier-page),.scene-return>.art-backed.character-information{
+ --art-wash:linear-gradient(100deg,rgb(var(--art-shade)/.64),rgb(var(--art-shade)/.75) 38%,rgb(var(--art-shade)/.94) 61%,rgb(var(--art-shade)/.95));
+}
+#reader .art-backed.character-information[data-backdrop-era="2020"],.scene-return>.art-backed.character-information[data-backdrop-era="2020"]{
+ --art-shade:227 233 243;--art-wash:linear-gradient(100deg,rgb(var(--art-shade)/.67),rgb(var(--art-shade)/.8) 38%,rgb(var(--art-shade)/.95) 62%,rgb(var(--art-shade)/.97));
+}
+#reader .art-backed.character-information .member-caption,.scene-return .art-backed .member-caption{background:transparent}
+#reader .art-backed.visual-first{--art-wash:linear-gradient(100deg,rgb(var(--art-shade)/.78),rgb(var(--art-shade)/.83) 40%,rgb(var(--art-shade)/.94) 65%)}
+#reader .art-backed.comparison-block{--art-wash:linear-gradient(180deg,rgb(var(--art-shade)/.75),rgb(var(--art-shade)/.88) 60%,rgb(var(--art-shade)/.97))}
+@media(max-width:760px),(max-height:570px){
+ #reader .reader-page.art-backed{--art-wash:linear-gradient(180deg,rgb(var(--art-shade)/.76),rgb(var(--art-shade)/.89) 40%,rgb(var(--art-shade)/.96))}
+ #reader .art-backed.character-information{--art-wash:linear-gradient(180deg,rgb(var(--art-shade)/.6),rgb(var(--art-shade)/.8) 42%,rgb(var(--art-shade)/.96) 72%)}
+ #reader .art-backed.character-information[data-backdrop-era="2020"]{--art-wash:linear-gradient(180deg,rgb(var(--art-shade)/.67),rgb(var(--art-shade)/.85) 40%,rgb(var(--art-shade)/.97) 70%)}
+}

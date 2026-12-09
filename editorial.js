@@ -260,11 +260,11 @@
   document.body.classList.toggle('at-the-end',!!end&&Math.abs((v?end.top:end.left)-start)<extent*.08);
   updateIntros();
  }
- // Full-width light strip. Surface response differs by era; the reading length stays exact.
+ // Three materials with distinct silhouettes: branching electricity, refracting glass and turbulent fire.
  const progressSurface=$('.progress-line'),progressCanvas=document.createElement('canvas');
- const progressInk=progressCanvas.getContext('2d');
- let progressWidth=0,progressValue=0,progressEra='2018',progressFrame=0,progressPaintAt=0,progressEnergy=0;
- const progressHeight=18,progressY=14;
+ const progressInk=progressCanvas.getContext('2d'),fireSurface=document.createElement('canvas'),fireInk=fireSurface.getContext('2d');
+ let progressWidth=0,progressValue=0,progressEra='2018',progressFrame=0,progressPaintAt=0,progressEnergy=0,firePixels=null;
+ const progressHeight=64,progressY=60;
  progressCanvas.className='progress-material';progressCanvas.setAttribute('aria-hidden','true');
  if(progressInk){progressSurface.append(progressCanvas);progressSurface.classList.add('has-material')}
  function sizeProgress(){
@@ -272,81 +272,111 @@
   if(width===progressWidth&&progressCanvas.width===Math.round(width*dpr))return;
   progressWidth=width;progressCanvas.width=Math.round(width*dpr);progressCanvas.height=progressHeight*dpr;
   progressInk?.setTransform(dpr,0,0,dpr,0,0);
+  fireSurface.width=Math.ceil(Math.min(width/2,720));fireSurface.height=32;
+  if(fireSurface.width&&fireInk)firePixels=fireInk.createImageData(fireSurface.width,fireSurface.height);
  }
- function surfaceNoise(x){const n=Math.sin(x*12.9898+78.233)*43758.5453;return n-Math.floor(n)}
- function softReflection(x,width,color,strength=1){
-  const c=progressInk,g=c.createLinearGradient(x-width,0,x+width,0);
-  g.addColorStop(0,'transparent');g.addColorStop(.5,color);g.addColorStop(1,'transparent');
-  c.globalAlpha=strength;c.fillStyle=g;c.fillRect(x-width,progressY-2,width*2,4);c.globalAlpha=1;
+ function materialHash(x,y=0){let n=Math.imul(x,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+ function materialNoise(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=materialHash(ix,iy),b=materialHash(ix+1,iy),c=materialHash(ix,iy+1),d=materialHash(ix+1,iy+1);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
  }
- function drawNeon(end,t){
+ function materialStroke(points,color,width,blur=0){
+  const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.shadowColor=color;c.shadowBlur=blur;c.stroke();c.shadowBlur=0;
+ }
+ function materialGlow(x,y,r,color,alpha=1){
+  const c=progressInk,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.globalAlpha=1;
+ }
+ function materialFace(points,color){const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill()}
+ function drawElectric(end,t){
   const c=progressInk,y=progressY;
-  // Worn gold foil with a soft ultraviolet reflection. Fine irregularities stay fixed.
-  const halo=c.createLinearGradient(0,y-7,0,y+3);
-  halo.addColorStop(0,'#9558cb00');halo.addColorStop(.65,'#9251cc28');halo.addColorStop(1,'#bc8e5300');
-  c.fillStyle=halo;c.fillRect(0,y-7,end,10);
-  c.fillStyle='#78603b';c.fillRect(0,y-1.2,end,2.7);
-  const metal=c.createLinearGradient(0,y-1,0,y+1.4);metal.addColorStop(0,'#e1c388');metal.addColorStop(.45,'#b99452');metal.addColorStop(1,'#715738');
-  c.fillStyle=metal;c.fillRect(0,y-1,end,2.4);
-  for(let x=1;x<end;x+=3){
-   const n=surfaceNoise(x);c.fillStyle=n>.58?'#f6dca53b':'#1d14263b';c.fillRect(x,y-.9+n*.9,.5+n,1.4);
+  c.fillStyle='#947341';c.fillRect(0,y-1,end,3);materialStroke([[0,y],[end,y]],'#e7c376',1.1,4);
+  // Separate irregular discharges; each cycle has a new branching path and a short afterglow.
+  for(let k=0;k<3;k++){
+   const cycle=t*(.8+k*.12)+k*.39,epoch=Math.floor(cycle),age=cycle-epoch,seed=epoch*13+k*79;
+   const pulse=Math.exp(-age*9)+.55*Math.exp(-Math.pow((age-.22)*19,2));
+   const span=Math.min(end,90+materialHash(seed+4)*75),right=k===0?end-2:Math.max(span,end*(.28+k*.23));
+   if(right<6)continue;
+   const left=Math.max(0,right-span),points=[];
+   for(let j=0;j<=18;j++){
+    const u=j/18,arch=Math.sin(u*Math.PI),height=(14+k*3+progressEnergy*6)*arch;
+    points.push([left+(right-left)*u,y-height+(materialHash(seed+j,7)-.5)*12*arch]);
+   }
+   c.globalAlpha=.2+Math.min(1,pulse)*.72;materialStroke(points,'#8753ed',3.4,12);materialStroke(points,'#c0a1ff',1.4,4);materialStroke(points,'#fff3db',.65);
+   for(let branch=0;branch<2;branch++){
+    const origin=points[6+branch*6],side=branch?1:-1,bp=[origin];
+    for(let j=1;j<5;j++)bp.push([origin[0]+side*j*5+(materialHash(seed+j+branch*17,2)-.5)*7,origin[1]-j*3.4+materialHash(seed+j,3)*4]);
+    c.globalAlpha=pulse*.58;materialStroke(bp,'#b38af8',1,5);materialStroke(bp,'#e9dcff',.45);
+   }
+   c.globalAlpha=1;
   }
-  c.save();c.beginPath();c.rect(0,y-2,end,4);c.clip();
-  const exposure=.12+.12*Math.sin(t*.7)+progressEnergy*.2;
-  softReflection(end-25,55,'#d1a2f5',exposure+.1);
-  softReflection((t*.035%1)*(end+130)-65,65,'#fff0c4',.18);
-  c.restore();
+  materialGlow(end-2,y-1,10,'#ddc5ff',.3+progressEnergy*.25);
  }
- function drawPrism(end,t){
+ function drawCrystal(end,t){
   const c=progressInk,y=progressY;
-  // Polished silver: broad specular reflection moves over a continuous bevel.
-  c.save();c.beginPath();c.rect(0,y-2.1,end,4.2);c.clip();
-  const silver=c.createLinearGradient(0,y-2,0,y+2);
-  silver.addColorStop(0,'#edf7ff');silver.addColorStop(.23,'#a7c0d6');silver.addColorStop(.52,'#6d80a5');silver.addColorStop(.75,'#cadbe8');silver.addColorStop(1,'#7b8aa9');
-  c.fillStyle=silver;c.fillRect(0,y-2,end,4);
-  const sweep=(t*.055%1)*(end+380)-190;
-  softReflection(sweep-65,110,'#a1e5ed',.65);
-  softReflection(sweep+80,130,'#c5b8ed',.45);
-  softReflection(sweep,45,'#ffffff',.85);
-  softReflection(end-12,28,'#f1ffff',.25+progressEnergy*.45);
-  c.restore();
-  c.fillStyle='#ffffff58';c.fillRect(0,y-2,end,.5);
-  c.fillStyle='#43577766';c.fillRect(0,y+1.5,end,.5);
- }
- function drawEmbers(end,t){
-  const c=progressInk,y=progressY;
-  // A heated chrome seam. Irregular subsurface heat and tiny drifting embers replace drawn flames.
-  c.fillStyle='#592939';c.fillRect(0,y-1,end,3);
-  const seam=c.createLinearGradient(0,y-1,0,y+2);seam.addColorStop(0,'#d6a0aa');seam.addColorStop(.3,'#ab5d72');seam.addColorStop(.65,'#7b334b');seam.addColorStop(1,'#3b1b2d');
-  c.fillStyle=seam;c.fillRect(0,y-1,end,3);
-  for(let x=Math.max(0,end-150);x<end;x+=7){
-   const n=surfaceNoise(Math.floor(x/7)),heat=(.5+.5*Math.sin(t*(.7+n)+n*18))*(.2+progressEnergy*.35),r=4+n*7;
-   const glow=c.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,`rgba(241,111,130,${heat*.27})`);glow.addColorStop(1,'#ed496b00');
-   c.fillStyle=glow;c.fillRect(x-r,y-r,r*2,r+2);
+  const silver=c.createLinearGradient(0,y-4,0,y+2);silver.addColorStop(0,'#d6f1ff');silver.addColorStop(.36,'#87b4d5');silver.addColorStop(.6,'#586f98');silver.addColorStop(1,'#e0ecff');
+  c.fillStyle=silver;c.fillRect(0,y-4,end,6);
+  c.save();c.beginPath();c.rect(0,0,end,64);c.clip();
+  const light=(t*.13%1)*(end+240)-120,g=c.createLinearGradient(light-85,0,light+85,0);
+  g.addColorStop(0,'#c5f8ff00');g.addColorStop(.4,'#9ef2f790');g.addColorStop(.52,'#ffffff');g.addColorStop(.63,'#d7bbff88');g.addColorStop(1,'#c5f8ff00');c.fillStyle=g;c.fillRect(light-85,y-4,170,6);c.restore();
+  // A few differently cut crystals at the reading edge; no repeated triangular ribbon.
+  for(let i=0;i<5;i++){
+   const seed=materialHash(i+19,8),x=end-5-i*(16+seed*5);if(x<10)continue;
+   const w=9+seed*9,h=12+materialHash(i+3,9)*21,tilt=(seed-.45)*13,top=[x+tilt,y-h],left=[x-w*.65,y-1],right=[x+w*.35,y-1],ridge=[x+tilt*.3,y-h*.2];
+   const face=c.createLinearGradient(x-w,y,x+w,y-h);face.addColorStop(0,'#63729bbd');face.addColorStop(.42,'#c1e8f8c7');face.addColorStop(.7,'#ecf7ffdc');face.addColorStop(1,'#8ba7d9bd');
+   materialFace([left,top,right],face);materialFace([top,ridge,right],`rgba(157,170,230,${.45+.22*Math.sin(t*1.5+i)})`);materialFace([left,top,ridge],'#d7fdff67');
+   materialStroke([left,top,right],'#c2eaffb8',.65);materialStroke([top,ridge],'#ffffffa1',.5);
+   const glint=Math.pow(Math.max(0,Math.sin(t*1.3+i*1.7)),12);
+   if(glint>.02){materialGlow(top[0],top[1],9,'#cbf8ff',glint*.45);c.globalAlpha=glint;materialStroke([[top[0]-5,top[1]],[top[0]+5,top[1]]],'#fff',.65);materialStroke([[top[0],top[1]-7],[top[0],top[1]+7]],'#fff',.5);c.globalAlpha=1}
   }
-  c.save();c.beginPath();c.rect(0,y-2,end,4);c.clip();softReflection(end-10,30,'#f5b5a5',.35+progressEnergy*.35);c.restore();
-  for(let i=0;i<4;i++){
-   const life=(t*(.12+i*.017)+i*.271)%1,seed=surfaceNoise(i+7),origin=end-8-seed*55;
+ }
+ function drawFire(end,t){
+  const c=progressInk,y=progressY;
+  if(!firePixels||!fireInk)return;
+  // Advected multi-scale noise produces soft translucent tongues, split tips and changing gaps.
+  // Pixel density is bounded independently of device DPR to keep animation light.
+  const fw=fireSurface.width,fh=fireSurface.height,data=firePixels.data,sx=progressWidth/fw,sy=64/fh,last=Math.min(fw,Math.ceil(end/sx));
+  data.fill(0);
+  for(let px=0;px<last;px++){
+   const x=px*sx,front=Math.exp(-Math.pow((end-x)/100,2)),edge=Math.min(1,(end-x)/24),height=(22+front*18+progressEnergy*5)*(.28+.72*Math.sqrt(edge));
+   for(let py=0;py<fh;py++){
+    const rise=y-py*sy;if(rise<0||rise>height+8)continue;
+    const wind=(materialNoise(x*.018,t*.5+rise*.055)-.5)*15*(rise/height);
+    const nx=(x+wind)*.038,ny=rise*.072-t*1.8;
+    const turbulence=materialNoise(nx,ny)*.57+materialNoise(nx*2.03+8,ny*1.9)*.29+materialNoise(nx*4.1,ny*3.8)*.14;
+    const d=Math.max(0,Math.min(1,1-rise/height+(turbulence-.5)*1.5));if(d<.06)continue;
+    const hot=Math.pow(d,1.6),alpha=Math.min(.96,Math.pow(d,.7)*1.24)*Math.min(1,(end-x)/15),index=(py*fw+px)*4;
+    // Burgundy/pink edges, amber body, pale hot core: campaign palette with flame luminance.
+    data[index]=Math.min(255,175+hot*140);data[index+1]=Math.min(242,26+hot*255);data[index+2]=Math.min(205,69+hot*140);data[index+3]=alpha*255;
+   }
+  }
+  fireInk.putImageData(firePixels,0,0);c.imageSmoothingEnabled=true;c.drawImage(fireSurface,0,0,progressWidth,64);
+  const seam=c.createLinearGradient(0,y-3,0,y+2);seam.addColorStop(0,'#ffe0bd');seam.addColorStop(.45,'#f98283');seam.addColorStop(1,'#84233e');c.fillStyle=seam;c.fillRect(0,y-2,end,4);
+  for(let i=0;i<16;i++){
+   const cycle=t*(.35+materialHash(i,2)*.3)+i*.618,age=cycle%1,seed=Math.floor(cycle)+i*41,origin=end-4-materialHash(seed,5)*Math.min(end-4,200);
    if(origin<2)continue;
-   const x=origin+Math.sin(life*2+i)*life*5,py=y-life*11,alpha=Math.sin(life*Math.PI)*(.18+progressEnergy*.2);
-   c.beginPath();c.arc(x,py,.35+seed*.28,0,Math.PI*2);c.fillStyle=`rgba(243,177,158,${alpha})`;c.fill();
-  }
+   const x=origin+Math.sin(age*3+seed)*age*14,py=y-age*(24+materialHash(seed,7)*32),alpha=Math.sin(age*Math.PI)*.8;
+   c.globalAlpha=alpha;c.fillStyle='#ffd7a9';c.shadowColor='#ff684a';c.shadowBlur=3;c.beginPath();c.ellipse(x,py,.45+materialHash(i,8)*.45,1.1,age*.6,0,Math.PI*2);c.fill();
+  }c.globalAlpha=1;c.shadowBlur=0;
  }
  function paintProgress(now){
   progressFrame=0;if(!progressInk||magazine.hidden||document.hidden||document.body.classList.contains('at-the-end'))return;
-  if(now-progressPaintAt>=40||isReduced()){
-   const elapsed=Math.min(200,now-progressPaintAt);progressPaintAt=now;progressEnergy*=Math.exp(-elapsed/550);
+  if(now-progressPaintAt>=32||isReduced()){
+   const elapsed=Math.min(200,now-progressPaintAt);progressPaintAt=now;progressEnergy*=Math.exp(-elapsed/650);
    sizeProgress();progressInk.clearRect(0,0,progressWidth,progressHeight);
    progressInk.fillStyle=progressEra==='2020'?'#64718630':'#c8b9c426';progressInk.fillRect(0,progressY,progressWidth,1);
-   const end=progressWidth*progressValue,t=isReduced()?0:now/1000;
-   if(end>.5){if(progressEra==='2018')drawNeon(end,t);else if(progressEra==='2020')drawPrism(end,t);else drawEmbers(end,t)}
+   const end=progressWidth*progressValue,t=isReduced()?2.4:now/1000;
+   progressInk.save();progressInk.beginPath();progressInk.rect(0,0,Math.min(progressWidth,end+5),64);progressInk.clip();
+   if(end>.5){if(progressEra==='2018')drawElectric(end,t);else if(progressEra==='2020')drawCrystal(end,t);else drawFire(end,t)}
+   progressInk.restore();
   }
   if(!isReduced())progressFrame=requestAnimationFrame(paintProgress);
  }
  function updateProgressMaterial(value,era){
   if(era===progressEra)progressEnergy=Math.min(1,progressEnergy+Math.abs(value-progressValue)*90);else progressEnergy=0;
   progressValue=value;progressEra=era;progressSurface.dataset.readProgress=value.toFixed(6);
-  progressCanvas.dataset.effect=({2018:'worn-neon',2020:'silver-reflection',2026:'heated-chrome'})[era];
+  progressCanvas.dataset.effect=({2018:'branching-lightning',2020:'refractive-crystals',2026:'turbulent-fire'})[era];
   if(!progressFrame&&progressInk)progressFrame=requestAnimationFrame(paintProgress);
  }
 
@@ -356,6 +386,13 @@
  function setupPages(){
   blocks.forEach((block,i)=>{
    block.classList.add('reader-page');block.dataset.pageIndex=i;
+   if(block.matches('.character-information:not(.farewell-information),.editorial-spread,.dossier-page,.music-spread,.comparison-block')){
+    const era=block.closest('.chapter-strip').dataset.chapter;
+    const song=block.querySelector('.song-poster img');
+    const artwork=song?.dataset.src||song?.getAttribute('src')||featureArt[era].default;
+    block.classList.add('art-backed');block.dataset.backdropEra=era;
+    block.style.setProperty('--page-art',`url("${artwork}")`);
+   }
    const heading=block.querySelector('h1,h2,h3');
    block.dataset.pageTitle=block.getAttribute('aria-label')||heading?.getAttribute('aria-label')||heading?.textContent.trim()||'K/DA';
    if(block.classList.contains('character-information')&&block.dataset.member)block.dataset.pageTitle=people[block.dataset.member]+' · hồ sơ';

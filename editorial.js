@@ -234,7 +234,7 @@
   $$('#track .prose-block:not(.editorial-spread),#track .song-details,#track .music-introduction,#track .feature-copy,#track .spread-paragraphs,#track .voice-pair,#track .voice,#track .profile-copy,#track .member-caption').forEach(group=>{
    group.classList.add('reading-content');
    [...group.children].filter(el=>el.matches('p,.editor-note,small,h3:not(.song-title)')).forEach((el,i)=>{
-    el.classList.add('content-rise');el.style.setProperty('--read-delay',Math.min(i,3)*180+'ms');
+    el.classList.add('content-rise');el.style.setProperty('--read-delay',(group.closest('.character-information')?0:Math.min(i,3)*180)+'ms');
    });
    contentObserver.observe(group);
   });
@@ -421,15 +421,16 @@
    if(block.classList.contains('character-cover'))block.dataset.pageTitle=block.closest('.character-story').dataset.farewell?'Lời chào kết':people[block.closest('.character-story').dataset.storyMember];
    const steps=block.classList.contains('character-information')?[]:[...block.querySelectorAll('.spread-paragraphs>p,.spread-copy>.deck,.profile-copy>p,.member-caption>p,.song-details>p,.feature-copy>.deck,.dossier-intro>p,.dossier-list>li,.reading-facts>div,.voice-pair,.compare-note')];
    steps.forEach(el=>el.classList.add('page-step'));
-   pageReads.set(block,{steps,cursor:0});paintRead(block);
+   // One scroll beat reveals the whole content group after its heading.
+   pageReads.set(block,{steps:steps.length?[steps[0]]:[],targets:steps,cursor:0});paintRead(block);
    block.addEventListener('scroll',()=>{if(i===pageIndex)schedule()},{passive:true});
   });
   reader.classList.add('paged-reader');
  }
  function paintRead(page){
   const state=pageReads.get(page);if(!state)return;
-  state.steps.forEach((el,i)=>{
-   const value=Math.max(0,Math.min(1,state.cursor-i));
+  state.targets.forEach(el=>{
+   const value=Math.max(0,Math.min(1,state.cursor));
    el.style.setProperty('--step-reveal',value.toFixed(4));el.dataset.readAmount=value.toFixed(4);
    el.classList.toggle('step-shown',value>=1);el.inert=value===0;
    el.setAttribute('aria-hidden',String(value===0));

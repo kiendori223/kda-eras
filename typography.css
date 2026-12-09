@@ -550,7 +550,7 @@ body[data-era="2026"] .progress-sparks{display:block}
 .paged-reader .reader-page:not(.page-active){pointer-events:none}
 /* A passage follows the hand: no timer or transition can finish it after input stops. */
 #reader.paged-reader,#reader.paged-reader .reader-page{touch-action:pinch-zoom}
-#reader .reader-page .page-step{--step-reveal:0;opacity:clamp(0,calc(var(--step-reveal)*2),1)!important;clip-path:inset(0 0 calc((1 - var(--step-reveal))*100%) 0);translate:0 calc((1 - var(--step-reveal))*18px);animation:none!important;transform:none!important;transition:none!important}
+#reader .reader-page .page-step{--step-reveal:0;opacity:clamp(0,calc(var(--step-reveal)*2),1)!important;clip-path:none;translate:0 calc((1 - var(--step-reveal))*18px);animation:none!important;transform:none!important;transition:none!important}
 .scene-return .page-step{opacity:1!important;clip-path:none!important;translate:none!important;animation:none!important}
 .reading-footer #section-name{flex:0 1 auto;width:auto;max-width:43%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reading-footer #read-percent{width:68px;flex:none;font-variant-numeric:tabular-nums;letter-spacing:.04em}

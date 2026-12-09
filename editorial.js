@@ -137,8 +137,12 @@
   return `<section ${cls}><div class="spread-copy"><span class="spread-edition">${era} <span>${escape(names[era])}</span></span>${heading}${body}</div>${visual}</section>`;
  }
  const stageMark=(era,member)=>`<span class="stage-mark" aria-hidden="true">${emblem(era,member)}</span><span class="stage-floor" aria-hidden="true"></span>`;
- const trackMembers={'POP/STARS':'akali','Worlds 2018':'ahri','THE BADDEST':'akali','MORE':'ahri','VILLAIN':'evelynn','DRUM GO DUM':'kaisa','I’LL SHOW YOU':'ahri','FIRESTARTER':'akali','WATCH ME':'evelynn','GIRLS':'kaisa'};
- function trackScene(b,era){const member=trackMembers[b.title]||'ahri';return `<div class="track-scene" aria-hidden="true">${img(b.title==='Worlds 2018'?'assets/editorial/2018-worlds-stage.png':'assets/editorial/'+era+'-'+member+'.webp','','track-scene-image')}<span class="track-crest">${emblem(era,member)}</span></div>`}
+ function trackScene(b){
+  const art=songArt[b.title];
+  const source=art?'assets/song-type/'+art[0]+'.jpg':'assets/editorial/2018-worlds-stage.png';
+  const alt=art?'Ảnh bìa '+b.title+' · K/DA':'Sân khấu POP/STARS tại Worlds 2018';
+  return `<div class="track-scene song-poster">${img(source,alt,'track-scene-image')}</div>`;
+ }
 
  let activeCover=null,coverEntered=0,sceneRoot=null,sceneCanvas=null,touchOrigin=null;
  const tabs=(action)=>`<div class="member-tabs" aria-label="Chọn nhân vật">${Object.entries(people).map(([key,name])=>`<button data-${action}="${key}" aria-pressed="${key==='ahri'}">${name}</button>`).join('')}</div>`;

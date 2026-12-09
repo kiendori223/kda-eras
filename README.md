@@ -28,3 +28,7 @@ Các thư mục assets/ và chapters/ được lưu nguyên vẹn trong assets-p
 Typography 2026-12-02: Be Vietnam Pro (300, 400) and Chakra Petch (600), SIL Open Font License, Google Fonts official repository. Local font files and licenses: assets/fonts/. These editorial heading treatments are original to this project, not official K/DA wordmarks.
 
 Reading typography 2026-12-09: Barlow Regular/Medium and Barlow Semi Condensed Medium, Jeremy Tribby, SIL Open Font License. Downloaded from the official Google Fonts repository (ofl/barlow and ofl/barlowsemicondensed). Files and license are included in assets/fonts/.
+
+Editorial update 2026-12-09: 17 original vector title compositions, made from outlined Barlow, Chakra Petch and Cormorant Garamond type; editable Illustrator master retained locally. Cormorant Garamond by Christian Thalmann, SIL Open Font License (assets/fonts/CormorantGaramond-OFL.txt). These compositions are editorial artwork for this project, not official K/DA logos.
+Worlds 2018 broadcast image: Riot Games, Engineering Esports: The Tech That Powers Worlds, https://www.riotgames.com/en/news/engineering-esports-tech-powers-worlds .
+Reading scenes use looped character idle animation. Eight 2018/2026 clips were re-rendered at 1024 x 1024 from the existing models, with uniform aspect-preserving display. Character intros and screen-cut transitions remain in place.

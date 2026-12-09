@@ -89,8 +89,14 @@ window.mountKdaMotion = () => {
     // Akali uses soft mist instead of the old smoke bomb and split panes.
     fx.classList.add('is-running');
     const gesture=slide.querySelector('.intro-gesture'),poster=slide.querySelector('.intro-poster'),idle=slide.querySelector('.intro-idle');
-    gesture.onload=()=>{if(token===serial){gesture.hidden=false;poster.hidden=true;idle.hidden=true;idle.removeAttribute('src');}};
-    gesture.onerror=()=>{gesture.hidden=true;poster.hidden=false;};gesture.src=asset(p.slug)+'?play='+token;
+    const actorReady=await new Promise(resolve=>{
+      const timeout=setTimeout(()=>done(false),8000);
+      const done=ok=>{clearTimeout(timeout);gesture.onload=null;gesture.onerror=null;resolve(ok)};
+      gesture.onload=()=>done(true);gesture.onerror=()=>done(false);gesture.src=asset(p.slug);
+    });
+    if(token!==serial)return;
+    if(!actorReady){finish();return}
+    gesture.hidden=false;poster.hidden=true;idle.hidden=true;idle.removeAttribute('src');
     let rushStarted=false,volleyStarted=false,fragmentsReady=false,lastSmoke=-1;
     const textBlocks=[slide.querySelector('.intro-name'),slide.querySelector('.intro-copy')];
     const furniture=[...root.querySelectorAll(':scope > .intro-topline,:scope > .intro-controls,:scope > .intro-bottomline')];
@@ -125,9 +131,9 @@ window.mountKdaMotion = () => {
         veil.style.background='#080b19';veil.style.opacity=t<3500?String(range(t,420,800)):'0';
         energy.style.opacity=String((1-range(t,1800,2100))*range(t,180,300));
         rings.forEach((ring,i)=>{const q=range(t,220+i*100,1200+i*100),size=20+q*diagonal*1.5;ring.style.width=size+'px';ring.style.height=size+'px';ring.style.opacity=String(Math.sin(q*Math.PI)*.8);});
-        if(t>=880&&!rushStarted){rushStarted=true;$('intro-rush').src=asset('kaisa','rush')+'?play='+token;}
+        if(t>=880&&!rushStarted){rushStarted=true;$('intro-rush').src=asset('kaisa','rush');}
         rush.style.opacity=String(range(t,880,990)*(1-range(t,2040,2180)));
-        if(t>=2050&&!volleyStarted){volleyStarted=true;$('intro-volley').src=asset('kaisa','volley')+'?play='+token;}
+        if(t>=2050&&!volleyStarted){volleyStarted=true;$('intro-volley').src=asset('kaisa','volley');}
         volley.style.opacity=String(range(t,2050,2180)*(1-range(t,3440,3500)));
         missiles.style.opacity=String(range(t,2440,2520)*(1-range(t,3830,4290)));
         for(let i=0;i<missilePaths.length;i++){

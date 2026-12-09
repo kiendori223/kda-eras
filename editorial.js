@@ -417,6 +417,7 @@
   schedule();
  }
  function beginPage(index,direction='forward',reset=false){
+  warmNearbyCharacters(index);
   pageIndex=Math.max(0,Math.min(blocks.length-1,index));activeBlock=pageIndex;
   readDirection=direction;reader.dataset.readDirection=direction;
   blocks.forEach((b,i)=>{b.inert=i!==pageIndex;b.classList.toggle('page-active',i===pageIndex)});
@@ -541,7 +542,7 @@
  function nextQuiz(){quizIndex=(quizIndex+1)%4;const im=$('.quiz-image');im.src='assets/editorial/2018-'+quizPeople[quizIndex]+'.webp';delete im.dataset.src;im.alt='Bóng nhân vật K/DA cần nhận diện';$('.quiz-visual').classList.remove('is-revealed');$('.quiz-result').textContent='Một dáng hình, một cá tính.'}
  const comparisonNotes={"ahri":"Ahri mặc đồ đen viền vàng năm 2018, đổi sang bạc xanh và tóc hồng trong ALL OUT, rồi đỏ đen ở FIRESTARTER. Đôi tai cáo và chín chiếc đuôi xuất hiện trong cả ba tạo hình.","akali":"Akali từ mũ lưỡi trai và áo khoác rộng năm 2018 chuyển sang tóc nhiều màu, áo ngắn năm 2020. Đến FIRESTARTER, cô mặc quần rộng và bộ đồ đỏ đen.","evelynn":"Evelynn có tóc tím và kính râm trong POP/STARS, tóc bạc ở ALL OUT, rồi tóc đỏ trong tạo hình Hitmaker. Hai sợi roi được giữ lại qua cả ba mùa.","kaisa":"Kai’Sa đổi từ tím đen sang bạc xanh, rồi đỏ đen. Cặp vũ khí sau vai cũng thay chất liệu: nổi bật nhất là bản pha lê của ALL OUT."};
  function updateCompare(member,load=true){const section=$('.comparison-block');if(!section)return;section.querySelectorAll('[data-compare]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.compare===member)));section.querySelectorAll('.compare-portrait').forEach((im,i)=>{const src=characterPortrait(years[i],member);im.closest('.reading-crop').dataset.portrait=years[i]+'-'+member;if(load){im.src=src;delete im.dataset.src}else im.dataset.src=src;im.alt=people[member]+' · '+years[i]+' '+names[years[i]]});if(load)section.querySelectorAll('.compare-grid figcaption').forEach((caption,i)=>{const old=caption.querySelector('.era-emblem');old.querySelectorAll('img').forEach(im=>lazy?.unobserve(im));old.outerHTML=emblem(years[i],member);caption.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;delete im.dataset.src})});section.querySelector('.compare-note').textContent=comparisonNotes[member]}
- async function ensureMotion(){if(motionPromise)return motionPromise;motionPromise=(async()=>{await loadScript('motion-template.js');await new Promise((resolve,reject)=>{const link=document.createElement('link');link.rel='stylesheet';link.href='motion.css';link.onload=resolve;link.onerror=()=>{link.remove();reject(new Error('Không tải được chuyển động'))};document.head.append(link)});host.innerHTML=window.KDA_MOTION_TEMPLATE;await loadScript('motion.js');window.mountKdaMotion()})().catch(e=>{motionPromise=null;throw e});return motionPromise}
+ async function ensureMotion(){if(motionPromise)return motionPromise;motionPromise=(async()=>{await loadScript('motion-template.js');await new Promise((resolve,reject)=>{const link=document.createElement('link');link.rel='stylesheet';link.href='motion.css';link.onload=resolve;link.onerror=()=>{link.remove();reject(new Error('Không tải được chuyển động'))};document.head.append(link)});host.innerHTML=window.KDA_MOTION_TEMPLATE;await loadScript('motion.js?v=20261210-smooth-intro');window.mountKdaMotion()})().catch(e=>{motionPromise=null;throw e});return motionPromise}
  function setupStories(){
   for(const stage of $$('[data-identity-member]')){
    const era=stage.dataset.identityEra,member=stage.dataset.identityMember,story=document.createElement('div'),info=document.createElement('section'),cover=document.createElement('section');
@@ -608,6 +609,26 @@
   im.onerror=()=>{im.hidden=true;cover.classList.remove('has-idle')};
   im.src=era==='2020'?'assets/intro-v2/'+member+'/idle.webp':'assets/character-intros/'+era+'/'+member+'/idle.webp';
  }
+ const warmedClips=new Map();
+ function warmClip(src){
+  if(!src||warmedClips.has(src))return;
+  const pending=fetch(src,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(()=>true).catch(()=>{warmedClips.delete(src);return false});
+  warmedClips.set(src,pending);
+ }
+ function warmNearbyCharacters(index){
+  if(isReduced())return;
+  const nearby=new Set(blocks.slice(Math.max(0,index-2),index+4).map(b=>b.closest('.character-story')).filter(Boolean));
+  for(const story of nearby){
+   const era=story.dataset.storyEra,member=story.dataset.storyMember;
+   const base=era==='2020'?'assets/intro-v2/'+member+'/':'assets/character-intros/'+era+'/'+member+'/';
+   warmClip(base+'idle.webp');warmClip(base+(era==='2020'?'gesture.webp':'entrance.webp'));
+   warmClip(readingIdles[era+'-'+member]?.src);
+   if(era==='2020'){
+    ensureMotion().catch(()=>{});
+    if(member==='kaisa'){warmClip(base+'rush.webp');warmClip('assets/intro-v3/kaisa/volley.webp')}
+   }else{loadScript('assets/character-intros/scenes.js').catch(()=>{});loadScript('assets/character-intros/motion-data.js').catch(()=>{})}
+  }
+ }
  function finishIntro(){
   if(!currentIntro)return;const intro=currentIntro;currentIntro=null;introToken++;
   intro.timers.forEach(clearTimeout);intro.cancelScene?.();if(intro.actorImage){intro.actorImage.onload=null;intro.actorImage.onerror=null;intro.actorImage.removeAttribute('src')}
@@ -643,11 +664,12 @@
  }
  async function startIntro(story){
   if(currentIntro)return;const cover=story.firstElementChild,information=story.querySelector('.character-information'),era=story.dataset.storyEra,member=story.dataset.storyMember;
+  const waitingPortrait=cover.querySelector('.cover-action').innerHTML,waitingHasIdle=cover.classList.contains('has-idle');
   stopCoverIdle();activeCover=null;
   if(isReduced()){openStory(story);scrollBlock(information);return}
   const token=++introToken,intro=currentIntro={story,stage:cover,era,member,timers:[],token};story.dataset.introState='running';story.classList.add('is-introducing');
   const colors=getComputedStyle(story);for(const key of ['--paper','--ink','--accent','--rule'])sceneRoot.style.setProperty(key,colors.getPropertyValue(key));
-  sceneRoot.dataset.era=era;sceneRoot.hidden=false;sceneCanvas.innerHTML='<div class="scene-wait">'+cover.querySelector('.cover-action').innerHTML+'</div>';sceneCanvas.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;delete im.dataset.src});sceneCanvas.querySelector('.cover-idle')?.remove();
+  sceneRoot.dataset.era=era;sceneRoot.hidden=false;sceneCanvas.innerHTML='<div class="scene-wait '+(waitingHasIdle?'has-idle':'')+'">'+waitingPortrait+'</div>';sceneCanvas.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;delete im.dataset.src});
   scrollBlock(information);reader.classList.add('scene-locked');if(story.dataset.farewell)updateFarewellIdle();
   // Decode the reading scene while it is still fully concealed, so neither
   // its portrait nor its emblem can pop in after the screen has opened.

@@ -619,8 +619,14 @@ body[data-era="2026"] .progress-sparks{display:block}
 #reader .era-feature:after{right:0}
 #reader .music-single .song-poster{max-width:100%}
 
-/* Canvas surfaces use different geometry, light and movement for each era. */
-.progress-line.has-material{height:32px;min-width:56px}
-.progress-line.has-material::before,.progress-line.has-material::after,.progress-line.has-material>.progress-fill,.progress-line.has-material>.progress-tip,.progress-line.has-material>.progress-sparks{display:none}
-.progress-material{display:block;position:absolute;inset:0;width:100%;height:32px;pointer-events:none}
-@media(max-width:760px),(max-height:570px){.reading-footer #section-name{max-width:43%}}
+/* A single edge-to-edge strip; no footer labels or reserved caption band. */
+#reader{bottom:5px;--page-height:calc(100svh - 69px)}
+.character-scene-layer{bottom:5px}
+.reading-footer{height:18px;padding:0;gap:0;border:0;background:transparent;pointer-events:none;z-index:56}
+.reading-footer .progress-line{width:100%;min-width:0;margin:0;height:18px;flex:1}
+.reading-footer .progress-line::before{top:14px;height:1px}
+.reading-footer .progress-line>.progress-fill{top:13px;height:3px;box-shadow:none}
+.reading-footer .progress-line>.progress-fill::before,.reading-footer .progress-line>.progress-fill::after,.reading-footer .progress-line::after,.reading-footer .progress-tip,.reading-footer .progress-sparks{display:none}
+.progress-line.has-material::before,.progress-line.has-material>.progress-fill{display:none}
+.progress-material{display:block;position:absolute;inset:0;width:100%;height:18px;pointer-events:none}
+@media(max-width:760px),(max-height:570px){#reader{--page-height:calc(100svh - 67px)}}

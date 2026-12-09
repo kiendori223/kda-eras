@@ -253,18 +253,18 @@
    amount=outside&&!isReduced()?0:Math.max(readMax[i]||0,amount);readMax[i]=amount;
    el.style.setProperty('--reveal',amount.toFixed(4));el.style.setProperty('--reveal-x',((1-amount)*16).toFixed(2)+'px');
   });
-  const progressLine=$('.progress-line');progressLine.style.setProperty('--read-progress',(progress*100).toFixed(3)+'%');progressLine.style.setProperty('--progress-visible',progress>.0005?'1':'0');progressLine.setAttribute('aria-valuenow',(progress*100).toFixed(2));$('#read-percent').textContent=String(pageIndex+1).padStart(2,'0')+' / '+blocks.length;
+  const progressLine=$('.progress-line');progressLine.style.setProperty('--read-progress',(progress*100).toFixed(3)+'%');progressLine.style.setProperty('--progress-visible',progress>.0005?'1':'0');progressLine.setAttribute('aria-valuenow',(progress*100).toFixed(2));
   const page=blocks[pageIndex],activeYear=page?.closest('.chapter-strip').dataset.chapter||years[0];setYear(activeYear);updateProgressMaterial(progress,activeYear);
-  $('#section-name').textContent=activeYear+' · '+(page?.dataset.pageTitle||names[activeYear]);activeBlock=pageIndex;
+  activeBlock=pageIndex;
   const end=$('#section-2026-end')?.getBoundingClientRect();
   document.body.classList.toggle('at-the-end',!!end&&Math.abs((v?end.top:end.left)-start)<extent*.08);
   updateIntros();
  }
- // Each era has a different moving material, not a tint of the same animation.
+ // Full-width light strip. Surface response differs by era; the reading length stays exact.
  const progressSurface=$('.progress-line'),progressCanvas=document.createElement('canvas');
  const progressInk=progressCanvas.getContext('2d');
- let progressWidth=0,progressValue=0,progressEra='2018',progressFrame=0,progressPaintAt=0;
- const progressHeight=32;
+ let progressWidth=0,progressValue=0,progressEra='2018',progressFrame=0,progressPaintAt=0,progressEnergy=0;
+ const progressHeight=18,progressY=14;
  progressCanvas.className='progress-material';progressCanvas.setAttribute('aria-hidden','true');
  if(progressInk){progressSurface.append(progressCanvas);progressSurface.classList.add('has-material')}
  function sizeProgress(){
@@ -273,85 +273,80 @@
   progressWidth=width;progressCanvas.width=Math.round(width*dpr);progressCanvas.height=progressHeight*dpr;
   progressInk?.setTransform(dpr,0,0,dpr,0,0);
  }
- function progressPath(points,color,width=1,glow=0){
-  const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
-  c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.shadowColor=color;c.shadowBlur=glow;c.stroke();c.shadowBlur=0;
- }
- function progressPolygon(points,fill){
-  const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();
+ function surfaceNoise(x){const n=Math.sin(x*12.9898+78.233)*43758.5453;return n-Math.floor(n)}
+ function softReflection(x,width,color,strength=1){
+  const c=progressInk,g=c.createLinearGradient(x-width,0,x+width,0);
+  g.addColorStop(0,'transparent');g.addColorStop(.5,color);g.addColorStop(1,'transparent');
+  c.globalAlpha=strength;c.fillStyle=g;c.fillRect(x-width,progressY-2,width*2,4);c.globalAlpha=1;
  }
  function drawNeon(end,t){
-  const c=progressInk,y=21;
-  // An electrical pulse jumps across angular twin rails and branches at the live tip.
-  progressPath([[0,y-2],[end,y-2]],'#9461d0',2,5);
-  progressPath([[0,y+2],[end,y+2]],'#d2a44f',1.5,3);
-  const pulse=(t*.23)%1,head=Math.max(0,end-3);
-  for(let i=10;i<end;i+=33){
-   const k=Math.min(i+12,end);progressPath([[i,y+2],[i+5,y-3],[k,y-3]],'#efcf82',1);
+  const c=progressInk,y=progressY;
+  // Worn gold foil with a soft ultraviolet reflection. Fine irregularities stay fixed.
+  const halo=c.createLinearGradient(0,y-7,0,y+3);
+  halo.addColorStop(0,'#9558cb00');halo.addColorStop(.65,'#9251cc28');halo.addColorStop(1,'#bc8e5300');
+  c.fillStyle=halo;c.fillRect(0,y-7,end,10);
+  c.fillStyle='#78603b';c.fillRect(0,y-1.2,end,2.7);
+  const metal=c.createLinearGradient(0,y-1,0,y+1.4);metal.addColorStop(0,'#e1c388');metal.addColorStop(.45,'#b99452');metal.addColorStop(1,'#715738');
+  c.fillStyle=metal;c.fillRect(0,y-1,end,2.4);
+  for(let x=1;x<end;x+=3){
+   const n=surfaceNoise(x);c.fillStyle=n>.58?'#f6dca53b':'#1d14263b';c.fillRect(x,y-.9+n*.9,.5+n,1.4);
   }
-  const start=Math.max(0,head-90),points=[[start,y]];
-  for(let x=start+6;x<head;x+=7){const noise=Math.sin(x*1.71+Math.floor(t*16)*2.17);points.push([x,y+noise*4])}
-  points.push([head,y]);progressPath(points,'#c390ff',2.2,7);progressPath(points,'#fff5cb',.8);
-  if(end>30){const x=end*pulse;progressPath([[Math.max(0,x-16),y+2],[x,y-3],[Math.min(end,x+12),y-3]],'#fff4c4',1.4,5)}
-  for(let i=0;i<3;i++){
-   const phase=(t*1.8+i*.31)%1,dx=phase*(9+i*4),dy=phase*(8+i*3);
-   c.globalAlpha=1-phase;progressPath([[head-dx,y-dy],[head-dx-3,y-dy-3]],i%2?'#d2a0ff':'#fff1b0',.8);
-  }c.globalAlpha=1;
-  progressPolygon([[head-5,y],[head,y-6],[head+3,y],[head,y+4]],'#fff0b8');
+  c.save();c.beginPath();c.rect(0,y-2,end,4);c.clip();
+  const exposure=.12+.12*Math.sin(t*.7)+progressEnergy*.2;
+  softReflection(end-25,55,'#d1a2f5',exposure+.1);
+  softReflection((t*.035%1)*(end+130)-65,65,'#fff0c4',.18);
+  c.restore();
  }
  function drawPrism(end,t){
-  const c=progressInk,y=20;
-  // A solid cut-glass ribbon: separate triangular faces catch a travelling light.
-  c.save();c.beginPath();c.rect(0,0,end,32);c.clip();
-  const base=c.createLinearGradient(0,y-5,0,y+5);base.addColorStop(0,'#efffff');base.addColorStop(.35,'#9bc8e6');base.addColorStop(.55,'#536eac');base.addColorStop(1,'#d3e6ff');
-  c.fillStyle=base;c.fillRect(0,y-4,end,8);
-  for(let x=0;x<end;x+=24){
-   const shine=.5+.5*Math.sin(x*.03-t*1.4);
-   progressPolygon([[x,y+4],[x+13,y-4],[x+24,y+4]],`rgba(235,254,255,${.2+shine*.5})`);
-   progressPolygon([[x,y-4],[x+13,y-4],[x,y+4]],'#7287c6');
-   progressPath([[x,y+4],[x+13,y-4],[x+24,y+4]],'#d0f7ff',.6);
-  }
-  const light=(t*.13%1)*(end+100)-50,band=c.createLinearGradient(light-30,0,light+30,0);
-  band.addColorStop(0,'#ffffff00');band.addColorStop(.5,'#ffffffc9');band.addColorStop(1,'#ffffff00');c.fillStyle=band;c.fillRect(light-30,y-4,60,8);
+  const c=progressInk,y=progressY;
+  // Polished silver: broad specular reflection moves over a continuous bevel.
+  c.save();c.beginPath();c.rect(0,y-2.1,end,4.2);c.clip();
+  const silver=c.createLinearGradient(0,y-2,0,y+2);
+  silver.addColorStop(0,'#edf7ff');silver.addColorStop(.23,'#a7c0d6');silver.addColorStop(.52,'#6d80a5');silver.addColorStop(.75,'#cadbe8');silver.addColorStop(1,'#7b8aa9');
+  c.fillStyle=silver;c.fillRect(0,y-2,end,4);
+  const sweep=(t*.055%1)*(end+380)-190;
+  softReflection(sweep-65,110,'#a1e5ed',.65);
+  softReflection(sweep+80,130,'#c5b8ed',.45);
+  softReflection(sweep,45,'#ffffff',.85);
+  softReflection(end-12,28,'#f1ffff',.25+progressEnergy*.45);
   c.restore();
-  progressPath([[0,y-4],[end,y-4]],'#d2edff',.7);progressPath([[0,y+4],[end,y+4]],'#5e83b8',.7);
-  const x=Math.max(0,end-2);
-  progressPolygon([[x-7,y],[x,y-10],[x+7,y],[x,y+9]],'#dff7ff');
-  progressPolygon([[x,y-10],[x+7,y],[x,y+9]],'#95a7d8');
-  progressPolygon([[x-7,y],[x,y],[x,y+9]],'#546fae');
-  progressPath([[x,y-9],[x,y+8]],'#ffffff',.7);
-  const glint=.45+.55*Math.pow(Math.max(0,Math.sin(t*1.3)),8);c.globalAlpha=glint;
-  progressPath([[x-10,y-3],[x+10,y-3]],'#f1fdff',.8,3);progressPath([[x,y-14],[x,y+4]],'#f1fdff',.8,3);c.globalAlpha=1;
+  c.fillStyle='#ffffff58';c.fillRect(0,y-2,end,.5);
+  c.fillStyle='#43577766';c.fillRect(0,y+1.5,end,.5);
  }
  function drawEmbers(end,t){
-  const c=progressInk,y=25;
-  // Fire has a broad hot bed, curved tongues rising from it, and buoyant embers.
-  const bed=c.createLinearGradient(0,y-8,0,y+4);bed.addColorStop(0,'#e62a6400');bed.addColorStop(.65,'#bc174f');bed.addColorStop(.8,'#ffb198');bed.addColorStop(1,'#4b122f');
-  c.fillStyle=bed;c.fillRect(0,y-8,end,12);
-  for(let x=3;x<end;x+=9){
-   const wave=.5+.5*Math.sin(t*3.2-x*.19),near=Math.max(0,1-(end-x)/85),h=3+wave*6+near*9,lean=Math.sin(t*2.3+x*.25)*3;
-   c.beginPath();c.moveTo(x-4,y);c.bezierCurveTo(x-2,y-h*.45,x+lean+4,y-h*.6,x+lean,y-h);c.bezierCurveTo(x+lean,y-h*.5,x+6,y-h*.3,x+4,y);c.closePath();
-   const flame=c.createLinearGradient(0,y-h,0,y);flame.addColorStop(0,'#ed3d7900');flame.addColorStop(.4,'#ff3b77b3');flame.addColorStop(.85,'#ffa39d');flame.addColorStop(1,'#ffe4be');c.fillStyle=flame;c.fill();
+  const c=progressInk,y=progressY;
+  // A heated chrome seam. Irregular subsurface heat and tiny drifting embers replace drawn flames.
+  c.fillStyle='#592939';c.fillRect(0,y-1,end,3);
+  const seam=c.createLinearGradient(0,y-1,0,y+2);seam.addColorStop(0,'#d6a0aa');seam.addColorStop(.3,'#ab5d72');seam.addColorStop(.65,'#7b334b');seam.addColorStop(1,'#3b1b2d');
+  c.fillStyle=seam;c.fillRect(0,y-1,end,3);
+  for(let x=Math.max(0,end-150);x<end;x+=7){
+   const n=surfaceNoise(Math.floor(x/7)),heat=(.5+.5*Math.sin(t*(.7+n)+n*18))*(.2+progressEnergy*.35),r=4+n*7;
+   const glow=c.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,`rgba(241,111,130,${heat*.27})`);glow.addColorStop(1,'#ed496b00');
+   c.fillStyle=glow;c.fillRect(x-r,y-r,r*2,r+2);
   }
-  progressPath([[0,y],[end,y]],'#ffd0b4',1.5,4);
-  for(let i=0;i<13;i++){
-   const phase=(t*(.36+(i%3)*.09)+i*.618)%1,origin=end-((i*29)%Math.min(end,120)),x=origin+Math.sin(phase*4+i)*phase*8,py=y-phase*23;
-   if(x<0)continue;c.globalAlpha=(1-phase)*.9;c.fillStyle=i%2?'#ffdcac':'#ff7a98';c.fillRect(x,py,i%3?1:1.5,2.5-phase*1.5);
-  }c.globalAlpha=1;
+  c.save();c.beginPath();c.rect(0,y-2,end,4);c.clip();softReflection(end-10,30,'#f5b5a5',.35+progressEnergy*.35);c.restore();
+  for(let i=0;i<4;i++){
+   const life=(t*(.12+i*.017)+i*.271)%1,seed=surfaceNoise(i+7),origin=end-8-seed*55;
+   if(origin<2)continue;
+   const x=origin+Math.sin(life*2+i)*life*5,py=y-life*11,alpha=Math.sin(life*Math.PI)*(.18+progressEnergy*.2);
+   c.beginPath();c.arc(x,py,.35+seed*.28,0,Math.PI*2);c.fillStyle=`rgba(243,177,158,${alpha})`;c.fill();
+  }
  }
  function paintProgress(now){
   progressFrame=0;if(!progressInk||magazine.hidden||document.hidden||document.body.classList.contains('at-the-end'))return;
-  if(now-progressPaintAt>=32||isReduced()){
-   progressPaintAt=now;sizeProgress();progressInk.clearRect(0,0,progressWidth,progressHeight);
-   progressPath([[0,progressEra==='2026'?25:20],[progressWidth,progressEra==='2026'?25:20]],progressEra==='2020'?'#596a8059':'#b2a2b433',1);
+  if(now-progressPaintAt>=40||isReduced()){
+   const elapsed=Math.min(200,now-progressPaintAt);progressPaintAt=now;progressEnergy*=Math.exp(-elapsed/550);
+   sizeProgress();progressInk.clearRect(0,0,progressWidth,progressHeight);
+   progressInk.fillStyle=progressEra==='2020'?'#64718630':'#c8b9c426';progressInk.fillRect(0,progressY,progressWidth,1);
    const end=progressWidth*progressValue,t=isReduced()?0:now/1000;
    if(end>.5){if(progressEra==='2018')drawNeon(end,t);else if(progressEra==='2020')drawPrism(end,t);else drawEmbers(end,t)}
   }
   if(!isReduced())progressFrame=requestAnimationFrame(paintProgress);
  }
  function updateProgressMaterial(value,era){
+  if(era===progressEra)progressEnergy=Math.min(1,progressEnergy+Math.abs(value-progressValue)*90);else progressEnergy=0;
   progressValue=value;progressEra=era;progressSurface.dataset.readProgress=value.toFixed(6);
-  progressCanvas.dataset.effect=({2018:'electric-neon',2020:'faceted-glass',2026:'rising-flames'})[era];
+  progressCanvas.dataset.effect=({2018:'worn-neon',2020:'silver-reflection',2026:'heated-chrome'})[era];
   if(!progressFrame&&progressInk)progressFrame=requestAnimationFrame(paintProgress);
  }
 

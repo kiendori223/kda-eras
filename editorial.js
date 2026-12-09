@@ -291,27 +291,49 @@
  function materialFace(points,color){const c=progressInk;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill()}
  function drawElectric(end,t){
   const c=progressInk,y=progressY;
-  c.fillStyle='#947341';c.fillRect(0,y-1,end,3);materialStroke([[0,y],[end,y]],'#e7c376',1.1,4);
-  // Separate irregular discharges; each cycle has a new branching path and a short afterglow.
-  for(let k=0;k<3;k++){
-   const cycle=t*(.8+k*.12)+k*.39,epoch=Math.floor(cycle),age=cycle-epoch,seed=epoch*13+k*79;
-   const pulse=Math.exp(-age*9)+.55*Math.exp(-Math.pow((age-.22)*19,2));
-   const span=Math.min(end,90+materialHash(seed+4)*75),right=k===0?end-2:Math.max(span,end*(.28+k*.23));
-   if(right<6)continue;
-   const left=Math.max(0,right-span),points=[];
-   for(let j=0;j<=18;j++){
-    const u=j/18,arch=Math.sin(u*Math.PI),height=(14+k*3+progressEnergy*6)*arch;
-    points.push([left+(right-left)*u,y-height+(materialHash(seed+j,7)-.5)*12*arch]);
-   }
-   c.globalAlpha=.2+Math.min(1,pulse)*.72;materialStroke(points,'#8753ed',3.4,12);materialStroke(points,'#c0a1ff',1.4,4);materialStroke(points,'#fff3db',.65);
-   for(let branch=0;branch<2;branch++){
-    const origin=points[6+branch*6],side=branch?1:-1,bp=[origin];
-    for(let j=1;j<5;j++)bp.push([origin[0]+side*j*5+(materialHash(seed+j+branch*17,2)-.5)*7,origin[1]-j*3.4+materialHash(seed+j,3)*4]);
-    c.globalAlpha=pulse*.58;materialStroke(bp,'#b38af8',1,5);materialStroke(bp,'#e9dcff',.45);
-   }
-   c.globalAlpha=1;
+  c.fillStyle='#70522c';c.fillRect(0,y-1,end,3);
+  materialStroke([[0,y],[end,y]],'#dfb963',1,3);
+  // Fixed geometry during each discharge; branching leaders and brief restrikes.
+  function bolt(a,b,seed,spread,depth=0){
+   if(depth===5)return [a,b];
+   const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+   const offset=(materialHash(seed,depth)-.5)*spread;
+   const mid=[(a[0]+b[0])/2-dy/len*offset,(a[1]+b[1])/2+dx/len*offset];
+   return bolt(a,mid,seed*2+1,spread*.54,depth+1).slice(0,-1).concat(bolt(mid,b,seed*2+2,spread*.54,depth+1));
   }
-  materialGlow(end-2,y-1,10,'#ddc5ff',.3+progressEnergy*.25);
+  function strokeBolt(points,alpha,scale=1){
+   c.globalAlpha=alpha*.23;materialStroke(points,'#6a2df7',7*scale,10);
+   c.globalAlpha=alpha*.75;materialStroke(points,'#ac79ff',2.6*scale,4);
+   c.globalAlpha=alpha;materialStroke(points,'#f9f3ff',.9*scale);
+  }
+  const count=Math.min(4,Math.ceil(end/260));
+  for(let k=0;k<count;k++){
+   const cycle=t*(1.08+k*.071)+k*.71,epoch=Math.floor(cycle),age=cycle-epoch,seed=epoch*101+k*997;
+   const attack=Math.min(1,age/.025),decay=Math.exp(-age*13);
+   const restrike=.65*Math.exp(-Math.pow((age-.17)*42,2));
+   const pulse=.18+.82*Math.min(1,attack*decay+restrike);
+   if(pulse<.018)continue;
+   const right=k===0?end-2:end*(.22+k*.19),span=Math.min(right,145+materialHash(seed,1)*120);
+   if(span<12)continue;
+   const left=right-span;
+   const path=bolt([left,y-3],[right,y-3],seed,44+progressEnergy*12).map(([x,py])=>[x,Math.max(8,Math.min(y-2,py-7))]);
+   path[0][1]=y-2;path[path.length-1][1]=y-2;
+   strokeBolt(path,pulse);
+   for(let j=0;j<3;j++){
+    const at=6+j*8,origin=path[at],direction=j===1?-1:1;
+    const tip=[Math.max(left,Math.min(right,origin[0]+direction*(18+materialHash(seed,j+3)*42))),Math.max(5,origin[1]-15-materialHash(seed,j+7)*20)];
+    const branch=bolt(origin,tip,seed+j*31,16).filter((_,i)=>i%2===0);
+    strokeBolt(branch,pulse*(.65-j*.12),.55);
+    if(j===0)strokeBolt(bolt(branch[8],[branch[8][0]-13,Math.max(4,branch[8][1]-12)],seed+83,8),pulse*.3,.35);
+   }
+   materialGlow(right,y-2,15,'#ceb0ff',pulse*.48);
+   c.globalAlpha=pulse*.8;materialStroke([[right-4,y-2],[right+3,y-2]],'#fff7dd',1.4,6);
+   for(let j=0;j<4;j++){
+    const life=Math.min(1,age*3),sx=right-(8+materialHash(seed,j)*35)*life,sy=y-3-(12+materialHash(seed,j+8)*24)*life+16*life*life;
+    c.globalAlpha=Math.max(0,1-life)*pulse;c.fillStyle=j%2?'#ffe3a2':'#e3cdff';c.fillRect(sx,sy,1,1.8);
+   }
+  }
+  c.globalAlpha=1;materialGlow(end-2,y-1,7,'#e1c8ff',.22+progressEnergy*.25);
  }
  function drawCrystal(end,t){
   const c=progressInk,y=progressY;

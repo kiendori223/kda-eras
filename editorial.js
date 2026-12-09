@@ -419,7 +419,7 @@
    block.dataset.pageTitle=block.getAttribute('aria-label')||heading?.getAttribute('aria-label')||heading?.textContent.trim()||'K/DA';
    if(block.classList.contains('character-information')&&block.dataset.member)block.dataset.pageTitle=people[block.dataset.member]+' · hồ sơ';
    if(block.classList.contains('character-cover'))block.dataset.pageTitle=block.closest('.character-story').dataset.farewell?'Lời chào kết':people[block.closest('.character-story').dataset.storyMember];
-   const steps=[...block.querySelectorAll('.spread-paragraphs>p,.spread-copy>.deck,.profile-copy>p,.member-caption>p,.song-details>p,.feature-copy>.deck,.dossier-intro>p,.dossier-list>li,.reading-facts>div,.voice-pair,.compare-note')];
+   const steps=block.classList.contains('character-information')?[]:[...block.querySelectorAll('.spread-paragraphs>p,.spread-copy>.deck,.profile-copy>p,.member-caption>p,.song-details>p,.feature-copy>.deck,.dossier-intro>p,.dossier-list>li,.reading-facts>div,.voice-pair,.compare-note')];
    steps.forEach(el=>el.classList.add('page-step'));
    pageReads.set(block,{steps,cursor:0});paintRead(block);
    block.addEventListener('scroll',()=>{if(i===pageIndex)schedule()},{passive:true});
